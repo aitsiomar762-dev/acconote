@@ -1,0 +1,26 @@
+{
+    "question": "Justifie en 3 lignes : quelle qualité rend un stratège ou un scientifique invincible face à l'échec ?",
+    "fin_iso": "2026-12-23T01:16:42.831949",
+    "statut_arbitrage": "en_cours",
+    "verdict_createur": "En attente des meilleures justifications des factions !",
+    "forces": {
+        "⚔️ Napoléon": 42,
+        "🏛️ César": 35,
+        "⚡ Alexandre": 28
+    },
+    "reponses": [],
+    "messages_canal": [
+        {
+            "auteur": "Omar [📐 Pythagore]",
+            "texte": "🛡️ Défendez la frontière en 📐 Mathématiques ce soir !"
+        },
+        {
+            "auteur": "🦅 Stratège Napoléon",
+            "texte": "Défendez la frontière en Maths aujourd'hui !"
+        },
+        {
+            "auteur": "🦁 Légionnaire César",
+            "texte": "Nos moyennes montent, préparez-vous au défi !"
+        }
+    ]
+}
