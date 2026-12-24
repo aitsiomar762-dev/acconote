@@ -1,0 +1,16 @@
+# Secrets et fichiers locaux sensibles (NE JAMAIS PUBLIER SUR GITHUB)
+.streamlit/secrets.toml
+comptes_acconote.json
+acconote_bridge.json
+profil.json
+notes.json
+
+# Environnements Python et dossiers de build PyCharm
+.venv/
+venv/
+__pycache__/
+*.pyc
+.idea/
+build/
+dist/
+*.spec
