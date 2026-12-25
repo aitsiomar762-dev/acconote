@@ -83,54 +83,49 @@ def enregistrer_compte_email(email: str, mot_de_passe: str, profil: dict, notes:
     _sauvegarder_comptes_locaux(comptes)
     return True, "Compte créé avec succès !"
 
-    def verifier_connexion_email(email: str, mot_de_passe: str) -> tuple[
-        bool,
-        str,
-        dict | None
-    ]:
-        email_norm = email.strip().lower()
-        if not email_norm or not mot_de_passe:
-            return False, "Merci de renseigner ton e-mail et ton mot de passe.", None
+def verifier_connexion_email(email: str, mot_de_passe: str) -> tuple[bool, str, dict | None]:
+    email_norm = email.strip().lower()
+    if not email_norm or not mot_de_passe:
+        return False, "Merci de renseigner ton e-mail et ton mot de passe.", None
 
-        sb = _get_supabase_client()
-        if sb is not None:
-            try:
-                res = sb.table("comptes_acconote").select("*").eq(
-                    "email",
-                    email_norm
-                ).execute()
-                if not res.data:
-                    return False, "Aucun compte trouvé avec cette adresse e-mail.", None
-                row = res.data[0]
-                sel_db = row.get("salt") or ""
-                hash_db = row.get("password_hash") or ""
-                if not sel_db or not hash_db:
-                    return False, "Compte incomplet : utilise « Mot de passe oublié » (via ENT) ou recrée ton compte.", None
-                attendu = _hash_password(mot_de_passe, sel_db)
-                if not hmac.compare_digest(attendu, hash_db):
-                    return False, "Mot de passe incorrect.", None
-                return True, "Connexion réussie !", {
-                    "profil": row.get("profil") or {},
-                    "notes": row.get("notes") or {},
-                }
-            except Exception:
-                return False, "Impossible de joindre la base cloud. Vérifie SUPABASE_URL et SUPABASE_KEY.", None
+    sb = _get_supabase_client()
+    if sb is not None:
+        try:
+            res = sb.table("comptes_acconote").select("*").eq("email", email_norm).execute()
+            if not res.data:
+                return False, "Aucun compte trouvé avec cette adresse e-mail.", None
+            row = res.data[0]
+            sel_db = row.get("salt") or ""
+            hash_db = row.get("password_hash") or ""
+            if not sel_db or not hash_db:
+                return False, "Compte incomplet : utilise « Mot de passe oublié » (via ENT) ou recrée ton compte.", None
+            attendu = _hash_password(mot_de_passe, sel_db)
+            if not hmac.compare_digest(attendu, hash_db):
+                return False, "Mot de passe incorrect.", None
+            return True, "Connexion réussie !", {
+                "profil": row.get("profil") or {},
+                "notes": row.get("notes") or {},
+            }
+        except Exception:
+            return False, "Impossible de joindre la base cloud. Vérifie SUPABASE_URL et SUPABASE_KEY.", None
 
-        comptes = _charger_comptes_locaux()
-        row = comptes.get(email_norm)
-        if not row:
-            return False, "Aucun compte trouvé avec cette adresse e-mail.", None
-        sel_db = row.get("salt") or ""
-        hash_db = row.get("password_hash") or ""
-        if not sel_db or not hash_db:
-            return False, "Compte incomplet : utilise « Mot de passe oublié ».", None
-        attendu = _hash_password(mot_de_passe, sel_db)
-        if not hmac.compare_digest(attendu, hash_db):
-            return False, "Mot de passe incorrect.", None
-        return True, "Connexion réussie !", {
-            "profil": row.get("profil") or {},
-            "notes": row.get("notes") or {},
-        }
+    comptes = _charger_comptes_locaux()
+    row = comptes.get(email_norm)
+    if not row:
+        return False, "Aucun compte trouvé avec cette adresse e-mail.", None
+    sel_db = row.get("salt") or ""
+    hash_db = row.get("password_hash") or ""
+    if not sel_db or not hash_db:
+        return False, "Compte incomplet : utilise « Mot de passe oublié ».", None
+    attendu = _hash_password(mot_de_passe, sel_db)
+    if not hmac.compare_digest(attendu, hash_db):
+        return False, "Mot de passe incorrect.", None
+    return True, "Connexion réussie !", {
+        "profil": row.get("profil") or {},
+        "notes": row.get("notes") or {},
+    }
+
+def synchroniser_compte_cloud(email: str, profil: dict, notes: dict | None = None):
     if not email:
         return
     email_norm = email.strip().lower()
@@ -276,5 +271,4 @@ def reinitialiser_mot_de_passe(email: str, code: str, nouveau_mdp: str) -> tuple
     row["updated_at"] = datetime.now(timezone.utc).isoformat()
     _sauvegarder_comptes_locaux(comptes)
     return True, "Mot de passe mis à jour ! Tu peux maintenant te connecter."
-
 
