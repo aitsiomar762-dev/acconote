@@ -25,34 +25,25 @@ THEMES_ACCOEX = {
     **THEMES,
 }
 
-def _afficher_portail_transition_plein_ecran(duree=2.2):
+def _afficher_portail_transition_plein_ecran(duree=1.1):
     placeholder = st.empty()
     portail_html = (
-        '<div id="acco-portal-overlay" style="position:fixed;inset:0;z-index:999999;background:radial-gradient(circle at 50% 42%, #3B1D8C 0%, #1E1B4B 55%, #0F0D2E 100%);'
-        'display:flex;flex-direction:column;align-items:center;justify-content:space-between;padding:34px 20px 0 20px;overflow:hidden;font-family:sans-serif;color:#FFFFFF;">'
-        '<div style="background:rgba(30,27,75,0.85);border:1.5px solid rgba(167,139,250,0.55);border-radius:999px;padding:8px 20px;'
-        'display:flex;align-items:center;gap:10px;box-shadow:0 0 24px rgba(124,58,237,0.45);animation:floatBadge 2.4s ease-in-out infinite;z-index:3;">'
-        '<span style="font-size:18px;">🎓</span><span style="font-weight:800;font-size:15px;">Acconote</span>'
-        '<span style="color:#38BDF8;font-weight:900;font-size:16px;">➔</span>'
-        '<span style="font-size:18px;">🚀</span><span style="font-weight:800;font-size:15px;">AccoEx</span></div>'
-        '<div style="position:relative;width:250px;height:250px;display:flex;align-items:center;justify-content:center;z-index:2;">'
-        '<svg viewBox="0 0 260 260" width="250" height="250" style="overflow:visible;">'
-        '<defs>'
-        '<linearGradient id="ringCyan" x1="0%" y1="0%" x2="100%" y2="100%"><stop offset="0%" stop-color="#38BDF8"/><stop offset="100%" stop-color="#818CF8"/></linearGradient>'
-        '<linearGradient id="ringGold" x1="100%" y1="0%" x2="0%" y2="100%"><stop offset="0%" stop-color="#FBBF24"/><stop offset="100%" stop-color="#F97316"/></linearGradient>'
-        '</defs>'
-        '<g style="transform-origin:130px 130px;animation:spinCw 6s linear infinite;"><ellipse cx="130" cy="130" rx="102" ry="92" fill="none" stroke="url(#ringCyan)" stroke-width="4"/></g>'
-        '<g style="transform-origin:130px 130px;animation:spinCcw 4.5s linear infinite;"><ellipse cx="130" cy="130" rx="90" ry="100" fill="none" stroke="url(#ringGold)" stroke-width="3.5" stroke-dasharray="140 45"/></g>'
-        '<g style="animation:floatCap 2.2s ease-in-out infinite;"><polygon points="92,102 128,116 92,130 56,116" fill="#FFFFFF"/><path d="M 70 123 L 70 137 Q 92 146, 114 137 L 114 123" fill="#CBD5E1"/></g>'
-        '<g style="animation:floatRocket 1.8s ease-in-out infinite;"><g transform="translate(172, 86) rotate(42)"><path d="M 0 -28 C 14 -12, 14 12, 10 22 L -10 22 C -14 12, -14 -12, 0 -28 Z" fill="#F8FAFC"/><circle cx="0" cy="3" r="6" fill="#38BDF8"/><polygon points="-6,22 0,36 6,22" fill="#FDE047"/></g></g>'
-        '</svg></div>'
-        '<div style="text-align:center;width:100%;max-width:360px;z-index:3;margin-bottom:28px;">'
-        '<div style="font-size:23px;font-weight:800;margin-bottom:8px;">Préparation de ton parcours...</div>'
-        '<div style="font-size:13px;color:#38BDF8;font-weight:600;margin-bottom:16px;">Synchronisation de ta moyenne et de tes défis</div>'
-        '<div style="height:14px;background:rgba(15,23,42,0.75);border:1.5px solid rgba(167,139,250,0.5);border-radius:999px;padding:2px;overflow:hidden;">'
-        '<div style="height:100%;width:100%;background:linear-gradient(90deg,#7C3AED,#F97316,#FBBF24);border-radius:999px;animation:fillBar 2s ease-out forwards;"></div>'
-        '</div></div>'
-        '<style>@keyframes spinCw{to{transform:rotate(360deg);}}@keyframes spinCcw{to{transform:rotate(-360deg);}}@keyframes floatBadge{0%,100%{transform:translateY(0);}50%{transform:translateY(-6px);}}@keyframes floatCap{0%,100%{transform:translateY(0);}50%{transform:translateY(-8px);}}@keyframes floatRocket{0%,100%{transform:translate(0,0);}50%{transform:translate(5px,-7px);}}@keyframes fillBar{0%{width:15%;}100%{width:100%;}}</style></div>'
+        '<div style="background:linear-gradient(145deg,#1E1B4B 0%,#3B1D8C 55%,#1D4ED8 100%);'
+        'border:2px solid #38BDF8;border-radius:26px;padding:34px 20px;margin:18px auto;max-width:460px;'
+        'text-align:center;color:#FFFFFF;box-shadow:0 18px 40px rgba(15,23,42,0.55);font-family:sans-serif;">'
+        '<div style="display:inline-flex;align-items:center;gap:10px;background:rgba(255,255,255,0.12);'
+        'border:1px solid rgba(255,255,255,0.28);border-radius:999px;padding:6px 16px;font-size:13px;font-weight:800;margin-bottom:18px;">'
+        '<span>🎓 Acconote</span><span style="color:#38BDF8;">➔</span><span>🚀 AccoEx</span></div>'
+        '<div style="font-size:48px;margin:6px 0 12px 0;animation:accoPulseIcon 1s ease-in-out infinite;">🚀</div>'
+        '<div style="font-size:20px;font-weight:900;margin-bottom:6px;">Ouverture de ton parcours 3D...</div>'
+        '<div style="font-size:12.5px;color:#BAE6FD;margin-bottom:18px;">Synchronisation de ta classe, de ta moyenne et de tes défis</div>'
+        '<div style="height:10px;background:rgba(15,23,42,0.65);border-radius:999px;overflow:hidden;border:1px solid rgba(167,139,250,0.4);">'
+        '<div style="height:100%;width:100%;background:linear-gradient(90deg,#38BDF8,#A855F7,#FBBF24);border-radius:999px;animation:accoLoadSmooth 1.05s ease-out forwards;"></div>'
+        '</div>'
+        '<style>'
+        '@keyframes accoPulseIcon{0%,100%{transform:scale(1);}50%{transform:scale(1.12);}}'
+        '@keyframes accoLoadSmooth{0%{width:12%;}100%{width:100%;}}'
+        '</style></div>'
     )
     placeholder.markdown(portail_html, unsafe_allow_html=True)
     time.sleep(duree)
@@ -144,25 +135,22 @@ def _generer_scene_parcours_svg(noeud_actif: int, noeuds_valides: list, is_plus:
         f'</style></svg>'
     )
     return svg_scene
-
-def afficher_module_accoex(profil: dict, moy_affichee: float):
+def afficher_module_accoex(profil: dict, moy_affichee: float = 15.85, is_plus_override: bool | None = None):
     if st.session_state.get("jouer_transition_accoex"):
         st.session_state["jouer_transition_accoex"] = False
-        _afficher_portail_transition_plein_ecran(duree=2.2)
+        _afficher_portail_transition_plein_ecran(duree=1.1)
 
-    is_plus = est_utilisateur_premium(profil)
+    is_plus = is_plus_override if is_plus_override is not None else est_utilisateur_premium(profil)
     matieres_dispo = get_matieres_pour_niveau(st.session_state["accoex_niveau"])
     if st.session_state["accoex_matiere"] not in matieres_dispo:
         st.session_state["accoex_matiere"] = matieres_dispo[0]
 
-    # En mode gratuit, limiter l'étape active à 0 ou 1 (les étapes 3 à 6 sont réservées à Acconote+)
     if not is_plus and st.session_state["accoex_noeud_actuel"] > 1:
         st.session_state["accoex_noeud_actuel"] = 1
 
     theme_cfg = THEMES_ACCOEX.get(st.session_state["accoex_theme"], THEMES_ACCOEX["Indigo Royal (Figma)"])
     mentor_cfg = MENTORS.get(st.session_state["accoex_matiere"], list(MENTORS.values())[0])
     note_visee_str = formater_note_fr(float(profil.get("objectif", 17.5)))
-    moyenne_gen_str = formater_note_fr(float(moy_affichee))
 
     symboles_matiere = mentor_cfg.get("formules", ["π", "√", "Δ"]) + [mentor_cfg["vie_icone"], "✨", "🎓"]
     positions_float = [
@@ -183,7 +171,7 @@ def afficher_module_accoex(profil: dict, moy_affichee: float):
         '[data-testid="stHeader"] { background: transparent !important; }'
         '.block-container { max-width: 505px !important; padding-top: 0.85rem !important; padding-bottom: 4rem !important; position: relative; z-index: 2; }'
         '@keyframes gradientWave { 0% { background-position: 0% 50%; } 50% { background-position: 100% 50%; } 100% { background-position: 0% 50%; } }'
-        '.floating-sky { position: fixed; inset: 0; pointer-events: none; z-index: 0; overflow: hidden; }'
+        '.floating-sky { position: fixed; inset: 0; pointer-events: none !important; z-index: -1 !important; overflow: hidden; }'
         f'.voltige-sym {{ position: absolute; font-weight: 700; color: rgba(255, 255, 255, 0.24); text-shadow: 0 0 12px {mentor_cfg["couleur"]}; animation: voltigeFloat linear infinite; user-select: none; }}'
         '@keyframes voltigeFloat { 0% { transform: translateY(106vh) translateX(0px) rotate(-12deg) scale(0.8); opacity: 0; } 15% { opacity: 0.85; } 50% { transform: translateY(50vh) translateX(18px) rotate(14deg) scale(1.08); } 85% { opacity: 0.8; } 100% { transform: translateY(-14vh) translateX(-14px) rotate(-10deg) scale(0.9); opacity: 0; } }'
         '.glass-hud { background: rgba(15, 23, 42, 0.68); backdrop-filter: blur(16px); border: 1px solid rgba(255, 255, 255, 0.22); border-radius: 20px; padding: 10px 14px; margin-bottom: 10px; display: flex; align-items: center; justify-content: space-between; gap: 8px; box-shadow: 0 10px 28px rgba(0, 0, 0, 0.32); }'
@@ -200,9 +188,7 @@ def afficher_module_accoex(profil: dict, moy_affichee: float):
         '.exo-sheet-body { padding: 16px 18px; }'
         '.rappel-box { background: #F5F3FF; border-left: 4px solid #7C3AED; border-radius: 12px; padding: 10px 12px; font-size: 0.84rem; color: #2E1065; }'
         'div.stButton > button { background: linear-gradient(180deg, #312E81, #1E1B4B) !important; color: #FFFFFF !important; border: 1.5px solid #818CF8 !important; border-radius: 15px !important; font-weight: 800 !important; box-shadow: 0 4px 0 #0F172A !important; }'
-        'div.stButton > button:hover { background: linear-gradient(180deg, #4338CA, #312E81) !important; border-color: #C7D2FE !important; }'
         'div.stButton > button[kind="primary"] { background: linear-gradient(180deg, #38BDF8, #0284C7) !important; color: #FFFFFF !important; border: 1.5px solid #BAE6FD !important; box-shadow: 0 5px 0 #0369A1 !important; }'
-        'div.stButton > button p { color: #FFFFFF !important; }'
         '.xp-glass-footer { background: rgba(15, 23, 42, 0.76); backdrop-filter: blur(14px); border: 1px solid rgba(255, 255, 255, 0.22); border-radius: 18px; padding: 11px 14px; margin-top: 12px; }'
         '.xp-bar-outer { background: rgba(255, 255, 255, 0.14); border-radius: 999px; height: 11px; margin-top: 6px; overflow: hidden; }'
         '.xp-bar-inner { height: 100%; border-radius: 999px; background: linear-gradient(90deg, #38BDF8, #A855F7, #FBBF24); }'
@@ -279,7 +265,6 @@ def afficher_module_accoex(profil: dict, moy_affichee: float):
         st.rerun()
 
     mentor_cfg = MENTORS[st.session_state["accoex_matiere"]]
-
     mentor_html = (
         '<div class="mentor-aura-banner">'
         f'<div class="mentor-aura-ring">{mentor_cfg["vie_icone"]}</div>'
@@ -293,33 +278,11 @@ def afficher_module_accoex(profil: dict, moy_affichee: float):
         '</div></div>'
     )
     st.markdown(mentor_html, unsafe_allow_html=True)
-
-    # Rappel pédagogique honnête et bienveillant sur le rôle des exercices
-    st.markdown(
-        '<div style="background:rgba(30,27,75,0.82);border:1.5px solid #FBBF24;border-radius:16px;padding:10px 14px;margin-bottom:10px;font-size:12px;color:#FEF3C7;line-height:1.4;">'
-        '📚 <b>Bon à savoir :</b> Ces exercices sont conçus pour entraîner tes connaissances de base. Ils ne suffisent pas encore à eux seuls pour préparer une évaluation complète — nous enrichissons régulièrement AccoEx avec de nouveaux chapitres et exercices pour le rendre toujours plus complet !'
-        '</div>',
-        unsafe_allow_html=True,
+    exercices_chap = get_exercices(
+        st.session_state["accoex_niveau"],
+        st.session_state["accoex_matiere"],
+        st.session_state["accoex_chapitre"],
     )
-
-    if st.session_state["show_pub_modal"] and not is_plus:
-        st.warning("💔 Plus de vies ! Patiente 5s ou active tes 7 jours gratuits Acconote+.")
-        components.html(
-            '<div style="background:#0f172a; color:white; padding:12px; border-radius:14px; text-align:center; font-family:sans-serif; border:1px solid #f59e0b;">'
-            '<span style="font-size:14px; font-weight:bold;">⏳ Recharge gratuite dans : <span id="t5" style="color:#fbbf24; font-size:18px;">5s</span></span></div>'
-            '<script>let s=5;const el=document.getElementById("t5");const iv=setInterval(()=>{s--;if(s<=0){clearInterval(iv);el.innerText="✅ Prêt !";el.style.color="#4ade80";}else{el.innerText=s+"s";}},1000);</script>',
-            height=60,
-        )
-        cp1, cp2 = st.columns(2)
-        with cp1:
-            if st.button("💖 Recharger 5 vies", use_container_width=True):
-                st.session_state["accoex_vies"] = 5
-                st.session_state["show_pub_modal"] = False
-                st.rerun()
-        with cp2:
-            if st.button("🎁 Essai 7j (Vies ∞)", type="primary", use_container_width=True):
-                st.session_state["ouvrir_boutique_accoex"] = True
-                st.rerun()
 
     if st.session_state["accoex_ecran"] == "parcours":
         noeud_act = min(5 if is_plus else 1, max(0, st.session_state["accoex_noeud_actuel"]))
@@ -335,22 +298,50 @@ def afficher_module_accoex(profil: dict, moy_affichee: float):
         st.markdown(chap_card, unsafe_allow_html=True)
         st.markdown(_generer_scene_parcours_svg(noeud_act, st.session_state["accoex_noeuds_valides"], is_plus), unsafe_allow_html=True)
 
-        if not is_plus:
-            afficher_bandeau_conversion_doux(
-                "Mode Avant-goût : les étapes 1 et 2 sont offertes ! Débloque les étapes 3 à 6 (Problèmes, Défis & Trophée 🏆) avec tes 7 jours gratuits Acconote+.",
-                cle_unique="carte_avant_gout",
-            )
-
         if st.button(f"▶ Commencer l'étape {noeud_act + 1}/{'6' if is_plus else '2'}", type="primary", use_container_width=True):
             if st.session_state["accoex_vies"] <= 0 and not is_plus:
                 st.session_state["show_pub_modal"] = True
                 st.rerun()
-            st.session_state["accoex_index_ex"] = (noeud_act * 3) % (20 if is_plus else 6)
+            st.session_state["accoex_index_ex"] = noeud_act
             st.session_state["reponse_validee"] = False
             st.session_state["reponse_choisie"] = None
             st.session_state["afficher_indice"] = False
             st.session_state["accoex_ecran"] = "exercice"
             st.rerun()
+
+        # Prévisualisation des 6 étapes (permet de voir les défis 3 à 6 👑 même en gratuit)
+        with st.expander("🗺️ Explorer et prévisualiser les 6 étapes du chapitre", expanded=not is_plus):
+            noms_etapes = [
+                "1 • Bases (Gratuit)",
+                "2 • Méthode (Gratuit)",
+                "3 • Application 👑",
+                "4 • Problème 👑",
+                "5 • Défi 👑",
+                "6 • Trophée 🏆 👑",
+            ]
+            for idx_p, nom_p in enumerate(noms_etapes):
+                ex_apercu = exercices_chap[idx_p % len(exercices_chap)]
+                q_apercu = ex_apercu.get("question", "")
+                if idx_p < 2 or is_plus:
+                    if st.button(f"▶ {nom_p} — {q_apercu[:42]}...", key=f"go_step_{idx_p}", use_container_width=True):
+                        st.session_state["accoex_noeud_actuel"] = idx_p
+                        st.session_state["accoex_index_ex"] = idx_p
+                        st.session_state["reponse_validee"] = False
+                        st.session_state["reponse_choisie"] = None
+                        st.session_state["afficher_indice"] = False
+                        st.session_state["accoex_ecran"] = "exercice"
+                        st.rerun()
+                else:
+                    st.markdown(
+                        f'<div style="background:rgba(49,16,104,0.65);border:1px solid #FBBF24;border-radius:12px;padding:8px 12px;margin-bottom:6px;font-size:12px;">'
+                        f'<b>{nom_p}</b><br><span style="color:#E0E7FF;">Aperçu : « {html.escape(q_apercu[:75])}... »</span>'
+                        f'</div>',
+                        unsafe_allow_html=True,
+                    )
+            if not is_plus:
+                if st.button("👑 Débloquer les étapes 3 à 6 + Trophée (7j gratuits)", type="primary", use_container_width=True):
+                    st.session_state["onglet_mobile"] = "Profil"
+                    st.rerun()
 
         fiche = get_fiche_chapitre(
             st.session_state["accoex_niveau"],
@@ -360,20 +351,15 @@ def afficher_module_accoex(profil: dict, moy_affichee: float):
         with st.expander("📘 Fiche de cours express & Compétences", expanded=False):
             st.markdown(f"**🎯 Compétences :** {fiche['competences']}")
             if is_plus:
-                st.markdown(f"**📖 Méthode complète :** {fiche['lecon']}")
+                st.markdown(f"**📖 Méthode complète 👑 :** {fiche['lecon']}")
             else:
                 st.markdown(f"**📖 Aperçu méthode :** {fiche['lecon'][:95]}...")
-                st.caption("👑 Débloque la fiche méthode complète avec l'essai gratuit 7 jours Acconote+.")
+                st.caption("👑 Débloque la fiche méthode complète dans l'onglet Profil avec Acconote+.")
 
     else:
-        exercices = get_exercices(
-            st.session_state["accoex_niveau"],
-            st.session_state["accoex_matiere"],
-            st.session_state["accoex_chapitre"],
-        )
-        max_ex_dispo = len(exercices) if is_plus else min(6, len(exercices))
+        max_ex_dispo = len(exercices_chap) if is_plus else min(2, len(exercices_chap))
         idx_ex = st.session_state["accoex_index_ex"] % max_ex_dispo
-        exo = exercices[idx_ex]
+        exo = exercices_chap[idx_ex]
         noeud_act = min(5 if is_plus else 1, max(0, st.session_state["accoex_noeud_actuel"]))
 
         c_nav1, c_nav2 = st.columns([1.3, 2.7])
@@ -385,7 +371,7 @@ def afficher_module_accoex(profil: dict, moy_affichee: float):
                 st.rerun()
         with c_nav2:
             st.markdown(
-                f'<div style="text-align:right; padding-top:8px; font-weight:700; font-size:0.85rem; color:#E9D5FF;">Étape {noeud_act + 1}/{"6" if is_plus else "2"} • Question {idx_ex + 1}/{max_ex_dispo}</div>',
+                f'<div style="text-align:right; padding-top:8px; font-weight:700; font-size:0.85rem; color:#E9D5FF;">Étape {noeud_act + 1}/{"6" if is_plus else "2"}</div>',
                 unsafe_allow_html=True,
             )
 
@@ -405,7 +391,7 @@ def afficher_module_accoex(profil: dict, moy_affichee: float):
         )
         st.markdown(exo_card_html, unsafe_allow_html=True)
 
-        if st.button("💡 Indice méthodologique", use_container_width=True):
+        if st.button("💡 Indice méthodologique 👑", use_container_width=True):
             st.session_state["afficher_indice"] = not st.session_state["afficher_indice"]
             st.rerun()
 
@@ -413,156 +399,60 @@ def afficher_module_accoex(profil: dict, moy_affichee: float):
             if is_plus:
                 st.info(f"🔎 {exo.get('indice', 'Relis le rappel ci-dessus.')}")
             else:
-                st.info("👑 Les indices méthodologiques pas-à-pas sont inclus dans **Acconote+** (7 jours gratuits).")
+                st.info("👑 Les indices méthodologiques pas-à-pas sont inclus dans **👑 Acconote+** (7 jours gratuits dans Profil).")
 
         options = exo.get("options", [])
-        while len(options) < 4:
-            options.append(f"Option {len(options) + 1}")
+        for idx_opt, opt_txt in enumerate(options):
+            est_sel = (st.session_state["reponse_choisie"] == idx_opt)
+            prefixe = "✅ " if est_sel else "🔹 "
+            if st.button(f"{prefixe}{opt_txt}", key=f"opt_ex_{idx_ex}_{idx_opt}", type="primary" if est_sel else "secondary", use_container_width=True):
+                if not st.session_state["reponse_validee"]:
+                    st.session_state["reponse_choisie"] = idx_opt
+                    st.rerun()
 
-        lettres = ["A", "B", "C", "D"]
-        for row in range(2):
-            cols = st.columns(2)
-            for col_i in range(2):
-                idx_opt = row * 2 + col_i
-                opt_val = options[idx_opt]
-                with cols[col_i]:
-                    if st.button(
-                        f"{lettres[idx_opt]}. {opt_val}",
-                        key=f"rep_{idx_ex}_{idx_opt}",
-                        use_container_width=True,
-                        disabled=st.session_state["reponse_validee"],
-                    ):
-                        st.session_state["reponse_choisie"] = opt_val
-                        st.session_state["reponse_validee"] = True
-                        bonne = exo.get("bonne", "")
-                        if opt_val.strip() == bonne.strip():
-                            st.session_state["est_correct"] = True
-                            st.session_state["accoex_xp"] += 50
-                            if noeud_act not in st.session_state["accoex_noeuds_valides"]:
-                                st.session_state["accoex_noeuds_valides"].append(noeud_act)
-                            max_noeud = 5 if is_plus else 1
-                            if st.session_state["accoex_noeud_actuel"] < max_noeud:
-                                st.session_state["accoex_noeud_actuel"] += 1
-                            chap_ok = (
-                                f"{st.session_state['accoex_niveau']} - {st.session_state['accoex_chapitre']}"
-                                if len(st.session_state["accoex_noeuds_valides"]) >= 6
-                                else None
-                            )
-                            synchroniser_progres_accoex(st.session_state["accoex_xp"], chap_ok)
-                        else:
-                            st.session_state["est_correct"] = False
-                            if not is_plus:
-                                st.session_state["accoex_vies"] = max(0, st.session_state["accoex_vies"] - 1)
-                                if st.session_state["accoex_vies"] == 0:
-                                    st.session_state["show_pub_modal"] = True
-                        st.rerun()
-
-        if st.session_state["reponse_validee"]:
+        if not st.session_state["reponse_validee"]:
+            if st.button("✨ Valider ma réponse", type="primary", use_container_width=True):
+                if st.session_state["reponse_choisie"] is None:
+                    st.warning("Choisis une réponse avant de valider.")
+                else:
+                    bonne_rep = options[st.session_state["reponse_choisie"]] == exo.get("reponse")
+                    st.session_state["reponse_validee"] = True
+                    st.session_state["est_correct"] = bonne_rep
+                    if bonne_rep:
+                        st.session_state["accoex_xp"] += 25
+                        if noeud_act not in st.session_state["accoex_noeuds_valides"]:
+                            st.session_state["accoex_noeuds_valides"].append(noeud_act)
+                        synchroniser_progres_accoex(st.session_state["accoex_xp"])
+                    elif not is_plus:
+                        st.session_state["accoex_vies"] = max(0, st.session_state["accoex_vies"] - 1)
+                    st.rerun()
+        else:
             if st.session_state["est_correct"]:
-                st.success("🎉 Bravo ! Bonne réponse (+50 XP) !")
+                st.success(f"🎉 Bravo ! +25 XP — {exo.get('explication', 'Excellente réponse !')}")
             else:
-                st.error(f"❌ La bonne réponse était : **{exo.get('bonne')}**")
+                if is_plus:
+                    st.error(f"❌ Pas tout à fait ! Bonne réponse : **{exo.get('reponse')}**. {exo.get('explication', '')}")
+                else:
+                    st.error(f"❌ Pas tout à fait ! Bonne réponse : **{exo.get('reponse')}**. (👑 Corrigé détaillé inclus dans Acconote+)")
 
-            if is_plus:
-                st.info(f"📘 **Correction détaillée :** {exo.get('explication', '')}")
-            else:
-                st.caption("👑 Passe à Acconote+ (7j gratuits) pour afficher l'explication complète étape par étape.")
-
-            c_n1, c_n2 = st.columns(2)
-            with c_n1:
-                if st.button("🗺️ Retour à la carte", type="primary", use_container_width=True):
-                    st.session_state["accoex_ecran"] = "parcours"
-                    st.session_state["reponse_validee"] = False
-                    st.session_state["afficher_indice"] = False
-                    st.rerun()
-            with c_n2:
-                if st.button("➡️ Question suivante", use_container_width=True):
-                    if st.session_state["accoex_vies"] <= 0 and not is_plus:
-                        st.session_state["show_pub_modal"] = True
-                        st.rerun()
-                    st.session_state["accoex_index_ex"] = (st.session_state["accoex_index_ex"] + 1) % max_ex_dispo
-                    st.session_state["reponse_validee"] = False
-                    st.session_state["reponse_choisie"] = None
-                    st.session_state["afficher_indice"] = False
-                    st.rerun()
-
-    st.markdown("<div style='height:8px;'></div>", unsafe_allow_html=True)
-    ct1, ct2 = st.columns(2)
-    with ct1:
-        label_calc = "🧮 Calculatrice" if is_plus else "🧮 Calculatrice 👑"
-        if st.button(label_calc, use_container_width=True):
-            if is_plus:
-                st.session_state["outil_ouvert"] = None if st.session_state["outil_ouvert"] == "calc" else "calc"
+            if st.button("➡️ Étape suivante", type="primary", use_container_width=True):
+                max_noeud = 5 if is_plus else 1
+                if noeud_act < max_noeud:
+                    st.session_state["accoex_noeud_actuel"] = noeud_act + 1
+                st.session_state["accoex_ecran"] = "parcours"
+                st.session_state["reponse_validee"] = False
+                st.session_state["reponse_choisie"] = None
+                st.session_state["afficher_indice"] = False
                 st.rerun()
-            else:
-                st.session_state["ouvrir_boutique_accoex"] = True
-                st.rerun()
-    with ct2:
-        if st.button("✍️ Brouillon (Gratuit)", use_container_width=True):
-            st.session_state["outil_ouvert"] = None if st.session_state["outil_ouvert"] == "brouillon" else "brouillon"
-            st.rerun()
 
-    if st.session_state["outil_ouvert"] == "calc" and is_plus:
-        calc_html = (
-            '<div style="background:#0f172a; padding:12px; border-radius:16px; border:1px solid #38bdf8; max-width:320px; margin:auto; font-family:sans-serif;">'
-            '<input id="cdisp" type="text" readonly value="0" style="width:100%; box-sizing:border-box; padding:8px; font-size:19px; text-align:right; border-radius:10px; border:none; background:#1e293b; color:#38bdf8; font-weight:bold; margin-bottom:8px;"/>'
-            '<div style="display:grid; grid-template-columns:repeat(4,1fr); gap:5px;">'
-            '<button onclick="af(\'Math.sin(\')" style="padding:7px; border-radius:8px; background:#334155; color:white; border:none;">sin</button>'
-            '<button onclick="af(\'Math.cos(\')" style="padding:7px; border-radius:8px; background:#334155; color:white; border:none;">cos</button>'
-            '<button onclick="af(\'Math.sqrt(\')" style="padding:7px; border-radius:8px; background:#334155; color:white; border:none;">√</button>'
-            '<button onclick="cl()" style="padding:7px; border-radius:8px; background:#dc2626; color:white; border:none; font-weight:bold;">C</button>'
-            '<button onclick="af(\'7\')" style="padding:7px; border-radius:8px; background:#1e293b; color:white; border:none;">7</button>'
-            '<button onclick="af(\'8\')" style="padding:7px; border-radius:8px; background:#1e293b; color:white; border:none;">8</button>'
-            '<button onclick="af(\'9\')" style="padding:7px; border-radius:8px; background:#1e293b; color:white; border:none;">9</button>'
-            '<button onclick="af(\'/\')" style="padding:7px; border-radius:8px; background:#2563eb; color:white; border:none;">÷</button>'
-            '<button onclick="af(\'4\')" style="padding:7px; border-radius:8px; background:#1e293b; color:white; border:none;">4</button>'
-            '<button onclick="af(\'5\')" style="padding:7px; border-radius:8px; background:#1e293b; color:white; border:none;">5</button>'
-            '<button onclick="af(\'6\')" style="padding:7px; border-radius:8px; background:#1e293b; color:white; border:none;">6</button>'
-            '<button onclick="af(\'*\')" style="padding:7px; border-radius:8px; background:#2563eb; color:white; border:none;">×</button>'
-            '<button onclick="af(\'1\')" style="padding:7px; border-radius:8px; background:#1e293b; color:white; border:none;">1</button>'
-            '<button onclick="af(\'2\')" style="padding:7px; border-radius:8px; background:#1e293b; color:white; border:none;">2</button>'
-            '<button onclick="af(\'3\')" style="padding:7px; border-radius:8px; background:#1e293b; color:white; border:none;">3</button>'
-            '<button onclick="af(\'-\')" style="padding:7px; border-radius:8px; background:#2563eb; color:white; border:none;">−</button>'
-            '<button onclick="af(\'0\')" style="padding:7px; border-radius:8px; background:#1e293b; color:white; border:none;">0</button>'
-            '<button onclick="af(\'.\')" style="padding:7px; border-radius:8px; background:#1e293b; color:white; border:none;">.</button>'
-            '<button onclick="af(\')\')" style="padding:7px; border-radius:8px; background:#334155; color:white; border:none;">)</button>'
-            '<button onclick="eq()" style="padding:7px; border-radius:8px; background:#16a34a; color:white; border:none; font-weight:bold;">=</button>'
-            '</div></div>'
-            '<script>let ex="";const d=document.getElementById("cdisp");function af(v){ex+=v;d.value=ex;}function cl(){ex="";d.value="0";}function eq(){if(!/^[0-9+\\-*/().Mathsincoqrt\\s]+$/.test(ex)){d.value="Erreur";ex="";return;}try{const r=Function(\'"use strict";return (\'+ex+\')\')();d.value=Number.isFinite(r)?Math.round(r*1e8)/1e8:"Erreur";ex=String(d.value);}catch(e){d.value="Erreur";ex="";}}</script>'
-        )
-        components.html(calc_html, height=245)
-
-    elif st.session_state["outil_ouvert"] == "brouillon":
-        pad_html = (
-            '<div style="background:#ffffff; padding:8px; border-radius:16px; border:1.5px solid #38bdf8; font-family:sans-serif;">'
-            '<div style="display:flex; justify-content:space-between; margin-bottom:6px;"><span style="font-weight:bold; color:#0f172a; font-size:12px;">✍️ Brouillon</span>'
-            '<div><button onclick="sc(\'#0f172a\')" style="background:#0f172a; color:white; border:none; border-radius:5px; padding:3px 7px;">Noir</button> '
-            '<button onclick="sc(\'#2563eb\')" style="background:#2563eb; color:white; border:none; border-radius:5px; padding:3px 7px;">Bleu</button> '
-            '<button onclick="sc(\'#dc2626\')" style="background:#dc2626; color:white; border:none; border-radius:5px; padding:3px 7px;">Rouge</button> '
-            '<button onclick="cp()" style="background:#e2e8f0; color:#0f172a; border:none; border-radius:5px; padding:3px 7px; font-weight:bold;">Effacer</button></div></div>'
-            '<canvas id="pad" width="480" height="170" style="width:100%; height:170px; background:#f8fafc; border:1px dashed #94a3b8; border-radius:10px; touch-action:none;"></canvas></div>'
-            '<script>const c=document.getElementById("pad"),ctx=c.getContext("2d");let dr=false;ctx.lineWidth=2.5;ctx.lineCap="round";function sc(col){ctx.strokeStyle=col;}function cp(){ctx.clearRect(0,0,c.width,c.height);}function gp(e){const r=c.getBoundingClientRect();return{x:(e.clientX-r.left)*(c.width/r.width),y:(e.clientY-r.top)*(c.height/r.height)};}c.addEventListener("pointerdown",e=>{dr=true;const p=gp(e);ctx.beginPath();ctx.moveTo(p.x,p.y);});c.addEventListener("pointermove",e=>{if(!dr)return;const p=gp(e);ctx.lineTo(p.x,p.y);ctx.stroke();});window.addEventListener("pointerup",()=>dr=false);</script>'
-        )
-        components.html(pad_html, height=225)
-
-    xp_val = st.session_state["accoex_xp"]
-    niv_xp = (xp_val // 1000) + 12
-    xp_mod = xp_val % 1000
-    pct_xp = int((xp_mod / 1000) * 100)
-
-    xp_footer = (
-        '<div class="xp-glass-footer">'
-        '<div style="display:flex; justify-content:space-between; font-size:0.82rem; font-weight:700;">'
-        f'<span>Niveau {niv_xp} • {xp_mod}/1000 XP</span>'
-        f'<span style="color:#FBBF24;">Moyenne Acconote : {moyenne_gen_str}</span></div>'
-        f'<div class="xp-bar-outer"><div class="xp-bar-inner" style="width:{pct_xp}%;"></div></div></div>'
+    xp_act = int(st.session_state["accoex_xp"])
+    pct_xp = min(100, int((xp_act % 200) / 2))
+    st.markdown(
+        f'<div class="xp-glass-footer">'
+        f'<div style="display:flex;justify-content:space-between;font-size:0.8rem;font-weight:800;">'
+        f'<span>⚡ Progression AccoEx</span><span>{xp_act} XP</span></div>'
+        f'<div class="xp-bar-outer"><div class="xp-bar-inner" style="width:{pct_xp}%;"></div></div>'
+        f'</div>',
+        unsafe_allow_html=True,
     )
-    st.markdown(xp_footer, unsafe_allow_html=True)
 
-    st.markdown("<div style='height:8px;'></div>", unsafe_allow_html=True)
-    if st.button("🎁 Essayer Acconote+ gratuitement (7 jours)" if not is_plus else "👑 Gérer mon abonnement Acconote+", use_container_width=True):
-        st.session_state["ouvrir_boutique_accoex"] = not st.session_state.get("ouvrir_boutique_accoex", False)
-        st.rerun()
-
-    if st.session_state.get("ouvrir_boutique_accoex"):
-        afficher_boutique_acconote_plus(profil, mode_ecran_connexion=False)

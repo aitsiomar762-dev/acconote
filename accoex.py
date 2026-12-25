@@ -25,33 +25,29 @@ st.set_page_config(
     layout="centered",
     initial_sidebar_state="collapsed",
 )
-
-donnees_acconote = charger_donnees_acconote()
-
-def init_state():
-    defaults = {
-        "theme": "Indigo Royal (Figma)",
-        "niveau": donnees_acconote.get("niveau", "4ème") if donnees_acconote.get("niveau") in NIVEAUX else "4ème",
-        "matiere": donnees_acconote.get("matiere_prioritaire", "📐 Mathématiques"),
-        "chapitre": "Théorème de Pythagore, réciproque et démonstrations",
-        "ecran": "parcours",
-        "noeud_actuel": 2,
-        "noeuds_valides": [0, 1],
-        "index_ex": 0,
-        "vies": 5,
-        "vies_max": 5,
-        "xp": int(donnees_acconote.get("xp_accoex", 750)),
-        "acconote_plus": False,
-        "show_pub_modal": False,
-        "reponse_choisie": None,
-        "reponse_validee": False,
-        "est_correct": False,
-        "afficher_indice": False,
-        "outil_ouvert": None,
-    }
-    for k, v in defaults.items():
-        if k not in st.session_state:
-            st.session_state[k] = v
+def _afficher_portail_transition_plein_ecran(duree=1.1):
+    placeholder = st.empty()
+    portail_html = (
+        '<div style="background:linear-gradient(145deg,#1E1B4B 0%,#3B1D8C 55%,#1D4ED8 100%);'
+        'border:2px solid #38BDF8;border-radius:26px;padding:34px 20px;margin:18px auto;max-width:460px;'
+        'text-align:center;color:#FFFFFF;box-shadow:0 18px 40px rgba(15,23,42,0.55);font-family:sans-serif;">'
+        '<div style="display:inline-flex;align-items:center;gap:10px;background:rgba(255,255,255,0.12);'
+        'border:1px solid rgba(255,255,255,0.28);border-radius:999px;padding:6px 16px;font-size:13px;font-weight:800;margin-bottom:18px;">'
+        '<span>🎓 Acconote</span><span style="color:#38BDF8;">➔</span><span>🚀 AccoEx</span></div>'
+        '<div style="font-size:48px;margin:6px 0 12px 0;animation:accoPulseIcon 1s ease-in-out infinite;">🚀</div>'
+        '<div style="font-size:20px;font-weight:900;margin-bottom:6px;">Ouverture de ton parcours 3D...</div>'
+        '<div style="font-size:12.5px;color:#BAE6FD;margin-bottom:18px;">Synchronisation de ta classe, de ta moyenne et de tes défis</div>'
+        '<div style="height:10px;background:rgba(15,23,42,0.65);border-radius:999px;overflow:hidden;border:1px solid rgba(167,139,250,0.4);">'
+        '<div style="height:100%;width:100%;background:linear-gradient(90deg,#38BDF8,#A855F7,#FBBF24);border-radius:999px;animation:accoLoadSmooth 1.05s ease-out forwards;"></div>'
+        '</div>'
+        '<style>'
+        '@keyframes accoPulseIcon{0%,100%{transform:scale(1);}50%{transform:scale(1.12);}}'
+        '@keyframes accoLoadSmooth{0%{width:12%;}100%{width:100%;}}'
+        '</style></div>'
+    )
+    placeholder.markdown(portail_html, unsafe_allow_html=True)
+    time.sleep(duree)
+    placeholder.empty()
 
 init_state()
 
