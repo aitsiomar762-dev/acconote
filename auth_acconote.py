@@ -9,7 +9,6 @@ import streamlit as st
 FICHIER_LOCAL_COMPTES = "comptes_acconote.json"
 
 def _get_supabase_client():
-    """Initialise le client Supabase si SUPABASE_URL et SUPABASE_KEY sont configurés."""
     url = os.environ.get("SUPABASE_URL", "").strip()
     key = os.environ.get("SUPABASE_KEY", "").strip()
     if not url or not key:
@@ -18,7 +17,7 @@ def _get_supabase_client():
             key = st.secrets.get("SUPABASE_KEY", "").strip()
         except Exception:
             url, key = "", ""
-    if not url or not key:
+    if not url or not key or "hapfkcusbbgenidzfpsx" not in url:
         return None
     try:
         from supabase import create_client
@@ -46,7 +45,6 @@ def _sauvegarder_comptes_locaux(data: dict):
         pass
 
 def enregistrer_compte_email(email: str, mot_de_passe: str, profil: dict, notes: dict) -> tuple[bool, str]:
-    """Crée un compte utilisateur dans Supabase (ou en local JSON si Supabase n'est pas configuré)."""
     email_norm = email.strip().lower()
     salt = secrets.token_hex(16)
     pwd_hash = _hash_password(mot_de_passe, salt)
@@ -65,11 +63,10 @@ def enregistrer_compte_email(email: str, mot_de_passe: str, profil: dict, notes:
                 "notes": notes,
                 "updated_at": datetime.now(timezone.utc).isoformat(),
             }).execute()
-            return True, "Compte créé et synchronisé dans le cloud !"
-        except Exception as exc:
-            return False, f"Erreur base de données Supabase : {exc}"
+            return True, "Compte créé avec succès !"
+        except Exception:
+            return False, "Impossible de joindre la base cloud. Vérifie SUPABASE_URL et SUPABASE_KEY."
 
-    # Fallback local JSON
     comptes = _charger_comptes_locaux()
     if email_norm in comptes:
         return False, "Un compte existe déjà avec cette adresse e-mail."
@@ -84,10 +81,9 @@ def enregistrer_compte_email(email: str, mot_de_passe: str, profil: dict, notes:
         "updated_at": datetime.now(timezone.utc).isoformat(),
     }
     _sauvegarder_comptes_locaux(comptes)
-    return True, "Compte créé avec succès (mode local)."
+    return True, "Compte créé avec succès !"
 
 def verifier_connexion_email(email: str, mot_de_passe: str) -> tuple[bool, str, dict | None]:
-    """Vérifie les identifiants et renvoie le profil et les notes depuis Supabase ou local."""
     email_norm = email.strip().lower()
     if not email_norm or not mot_de_passe:
         return False, "Merci de renseigner ton e-mail et ton mot de passe.", None
@@ -106,14 +102,13 @@ def verifier_connexion_email(email: str, mot_de_passe: str) -> tuple[bool, str, 
                 "profil": row.get("profil") or {},
                 "notes": row.get("notes") or {},
             }
-        except Exception as exc:
-            return False, f"Erreur de connexion Supabase : {exc}", None
+        except Exception:
+            return False, "Impossible de joindre la base cloud. Vérifie SUPABASE_URL et SUPABASE_KEY.", None
 
-    # Fallback local JSON
     comptes = _charger_comptes_locaux()
     row = comptes.get(email_norm)
     if not row:
-        return False, "Aucun compte trouvé avec cette adresse e-mail.", None
+        return False, "Aucun compte trouvé avec cette adresse e-mail (vérifie aussi ta clé Supabase).", None
     attendu = _hash_password(mot_de_passe, row["salt"])
     if not hmac.compare_digest(attendu, row["password_hash"]):
         return False, "Mot de passe incorrect.", None
@@ -123,7 +118,6 @@ def verifier_connexion_email(email: str, mot_de_passe: str) -> tuple[bool, str, 
     }
 
 def synchroniser_compte_cloud(email: str, profil: dict, notes: dict | None = None):
-    """Met à jour automatiquement le profil et les notes dans Supabase/local à chaque changement."""
     if not email:
         return
     email_norm = email.strip().lower()
@@ -150,8 +144,50 @@ def synchroniser_compte_cloud(email: str, profil: dict, notes: dict | None = Non
         comptes[email_norm]["updated_at"] = payload["updated_at"]
         _sauvegarder_comptes_locaux(comptes)
 
+def reinitialiser_mdp_via_ent(email: str, ent_nom: str, id_ent: str, mdp_ent: str, nouveau_mdp: str) -> tuple[bool, str]:
+    from pronote_sync import connecter_ent_direct_papillon
+
+    email_norm = email.strip().lower()
+    if not email_norm or not id_ent.strip() or not mdp_ent.strip() or not nouveau_mdp:
+        return False, "Tous les champs sont obligatoires."
+
+    ok_ent, msg_ent, _, _, _ = connecter_ent_direct_papillon(ent_nom, id_ent, mdp_ent)
+    if not ok_ent:
+        return False, f"Vérification ENT refusée : {msg_ent[:180]}"
+
+    nouveau_sel = secrets.token_hex(16)
+    nouveau_hash = _hash_password(nouveau_mdp, nouveau_sel)
+
+    sb = _get_supabase_client()
+    if sb is not None:
+        try:
+            res = sb.table("comptes_acconote").select("email").eq("email", email_norm).execute()
+            if not res.data:
+                return False, "Aucun compte Acconote trouvé avec cette adresse e-mail."
+            sb.table("comptes_acconote").update({
+                "password_hash": nouveau_hash,
+                "salt": nouveau_sel,
+                "reset_code": None,
+                "reset_expires": None,
+                "updated_at": datetime.now(timezone.utc).isoformat(),
+            }).eq("email", email_norm).execute()
+            return True, "✅ Identité confirmée via ton ENT ! Ton nouveau mot de passe Acconote est enregistré."
+        except Exception:
+            return False, "Erreur lors de la mise à jour du mot de passe dans Supabase."
+
+    comptes = _charger_comptes_locaux()
+    row = comptes.get(email_norm)
+    if not row:
+        return False, "Aucun compte Acconote trouvé avec cette adresse e-mail."
+    row["password_hash"] = nouveau_hash
+    row["salt"] = nouveau_sel
+    row["reset_code"] = None
+    row["reset_expires"] = None
+    row["updated_at"] = datetime.now(timezone.utc).isoformat()
+    _sauvegarder_comptes_locaux(comptes)
+    return True, "✅ Identité confirmée via ton ENT ! Ton nouveau mot de passe Acconote est enregistré."
+
 def demander_code_recuperation(email: str) -> tuple[bool, str, str | None]:
-    """Génère un code à 6 chiffres valable 15 minutes pour réinitialiser le mot de passe."""
     email_norm = email.strip().lower()
     if not email_norm:
         return False, "Merci d'indiquer ton adresse e-mail.", None
@@ -169,9 +205,9 @@ def demander_code_recuperation(email: str) -> tuple[bool, str, str | None]:
                 "reset_code": code,
                 "reset_expires": expiration,
             }).eq("email", email_norm).execute()
-            return True, "Code de récupération généré (valable 15 minutes).", code
-        except Exception as exc:
-            return False, f"Erreur Supabase : {exc}", None
+            return True, "Code généré (valable 15 min).", code
+        except Exception:
+            return False, "Impossible de joindre Supabase.", None
 
     comptes = _charger_comptes_locaux()
     if email_norm not in comptes:
@@ -179,10 +215,9 @@ def demander_code_recuperation(email: str) -> tuple[bool, str, str | None]:
     comptes[email_norm]["reset_code"] = code
     comptes[email_norm]["reset_expires"] = expiration
     _sauvegarder_comptes_locaux(comptes)
-    return True, "Code de récupération généré (valable 15 minutes).", code
+    return True, "Code généré (valable 15 min).", code
 
 def reinitialiser_mot_de_passe(email: str, code: str, nouveau_mdp: str) -> tuple[bool, str]:
-    """Vérifie le code à 6 chiffres et enregistre le nouveau mot de passe hashé."""
     email_norm = email.strip().lower()
     code_clean = code.strip()
     if not email_norm or not code_clean or not nouveau_mdp:
@@ -210,8 +245,8 @@ def reinitialiser_mot_de_passe(email: str, code: str, nouveau_mdp: str) -> tuple
                 "updated_at": datetime.now(timezone.utc).isoformat(),
             }).eq("email", email_norm).execute()
             return True, "Mot de passe mis à jour ! Tu peux maintenant te connecter."
-        except Exception as exc:
-            return False, f"Erreur Supabase : {exc}"
+        except Exception:
+            return False, "Impossible de joindre Supabase."
 
     comptes = _charger_comptes_locaux()
     row = comptes.get(email_norm)
@@ -228,3 +263,5 @@ def reinitialiser_mot_de_passe(email: str, code: str, nouveau_mdp: str) -> tuple
     row["updated_at"] = datetime.now(timezone.utc).isoformat()
     _sauvegarder_comptes_locaux(comptes)
     return True, "Mot de passe mis à jour ! Tu peux maintenant te connecter."
+
+

@@ -36,6 +36,7 @@ from auth_acconote import (
     verifier_connexion_email,
     demander_code_recuperation,
     reinitialiser_mot_de_passe,
+    reinitialiser_mdp_via_ent,
 )
 from securite import (
     nettoyer_texte,
@@ -44,12 +45,6 @@ from securite import (
     verifier_blocage_bruteforce,
     enregistrer_echec_login,
     reinitialiser_tentatives_login,
-)
-from emails_coach import (
-    generer_email_bilan_coach,
-    generer_email_incitation_retour,
-    generer_email_mise_a_jour,
-    envoyer_email_smtp,
 )
 
 st.set_page_config(
@@ -163,13 +158,17 @@ bridge_init = charger_donnees_acconote()
 
 verifier_retour_paiement_stripe(profil)
 
+niv_def = bridge_init.get("niveau", "4ème")
+if niv_def not in NIVEAUX:
+    niv_def = "4ème"
+
 defaults = {
     "charte_acceptee": bool(profil.get("charte_acceptee", False)) if profil else False,
     "onglet_mobile": "Accueil",
     "periode_bourse": "TRIM",
     "ambiance_acconote": "🏆 Excellence & Ambition",
     "accoex_theme": "Indigo Royal (Figma)",
-    "accoex_niveau": bridge_init.get("niveau", "4ème") if bridge_init.get("niveau") in NIVEAUX else "4ème",
+    "accoex_niveau": niv_def,
     "accoex_matiere": bridge_init.get("matiere_prioritaire", "📐 Mathématiques"),
     "accoex_chapitre": None,
     "accoex_ecran": "parcours",
@@ -203,22 +202,15 @@ for k, v in defaults.items():
 if profil is not None and profil.get("acconote_plus"):
     st.session_state["acconote_plus"] = True
 
-# ==============================================================================
-# ÉTAPE 1 : CHARTE RGPD & ACCORD PARENTAL OBLIGATOIRE AVANT TOUT ACCÈS
-# ==============================================================================
 if not st.session_state.get("charte_acceptee"):
     afficher_ecran_acceptation_charte()
     st.stop()
-
-# ==============================================================================
-# ÉTAPE 2 : CRÉATION DE COMPTE, CONNEXION E-MAIL OU MOT DE PASSE OUBLIÉ
-# ==============================================================================
 if profil is None:
     st.markdown(
         '<div style="background:linear-gradient(135deg,#4C1D95,#6D28D9,#2563EB);border-radius:24px;padding:20px;color:white;text-align:center;margin-bottom:14px;">'
         '<div style="font-size:38px;">🎓</div>'
         '<div style="font-size:21px;font-weight:800;">Bienvenue sur Acconote & AccoEx</div>'
-        '<div style="font-size:12.5px;opacity:0.92;">Crée ton compte sécurisé par e-mail ou connecte-toi à ton espace</div>'
+        '<div style="font-size:12.5px;opacity:0.92;">Crée ton compte sécurisé ou connecte-toi à ton espace</div>'
         '</div>',
         unsafe_allow_html=True,
     )
@@ -234,7 +226,6 @@ if profil is None:
                 email_eleve = st.text_input("Adresse e-mail :", placeholder="exemple@email.com")
             with c_em2:
                 mdp_acconote = st.text_input("Mot de passe Acconote :", type="password", placeholder="6 car. (lettres + chiffres)")
-            notif_hebdo = st.checkbox("📩 Recevoir chaque semaine mon bilan de progrès et les mises à jour d'Acconote par e-mail", value=True)
             c_cl1, c_cl2 = st.columns(2)
             with c_cl1:
                 classe = st.selectbox("Ta classe :", NIVEAUX, index=2)
@@ -274,7 +265,6 @@ if profil is None:
                     nouveau_profil = {
                         "prenom": prenom_propre,
                         "email": email_eleve.strip().lower(),
-                        "notif_hebdo": notif_hebdo,
                         "charte_acceptee": True,
                         "classe": classe,
                         "lycee_vise": lycee_vise,
@@ -308,7 +298,7 @@ if profil is None:
                                 st.session_state["competences_eleve"] = comp_p
                             st.session_state["pronote_connecte"] = True
                         else:
-                            st.warning(f"Compte créé, mais liaison ENT reportée : {msg_p}")
+                            st.warning(f"Compte créé, mais liaison ENT reportée : {msg_p[:140]}")
 
                     sauvegarder_profil(nouveau_profil)
                     enregistrer_compte_email(email_eleve, mdp_acconote, nouveau_profil, charger_donnees())
@@ -342,42 +332,32 @@ if profil is None:
                         st.error(msg_l)
 
     with tab_oubli:
-        st.caption("Mot de passe oublié ? Entre ton adresse e-mail pour recevoir un code de réinitialisation à 6 chiffres.")
-        with st.form("form_demande_code"):
-            email_rec = st.text_input("Ton adresse e-mail enregistrée :", placeholder="exemple@email.com")
-            if st.form_submit_button("📩 Envoyer mon code de récupération", use_container_width=True):
-                ok_c, msg_c, code_local = demander_code_recuperation(email_rec)
-                if ok_c:
-                    st.success(msg_c)
-                    if code_local:
-                        st.session_state["code_recup_affiche"] = code_local
-                else:
-                    st.error(msg_c)
+        st.markdown("#### 🦋 Récupération instantanée via ton ENT / Pronote")
+        st.caption("Prouve ton identité avec tes identifiants ENT pour choisir un nouveau mot de passe Acconote (ton mot de passe ENT n'est jamais enregistré).")
+        with st.form("form_reset_via_ent"):
+            email_ent_res = st.text_input("Ton e-mail Acconote :", placeholder="exemple@email.com")
+            ent_recup = st.selectbox("Ton ENT :", list(CATALOGUE_ENT_PAPILLON.keys()))
+            c_re1, c_re2 = st.columns(2)
+            with c_re1:
+                id_ent_res = st.text_input("Identifiant ENT :")
+            with c_re2:
+                mdp_ent_res = st.text_input("Mot de passe ENT :", type="password")
+            nouv_mdp_ent_res = st.text_input("Nouveau mot de passe Acconote (6 car., lettres + chiffres) :", type="password")
 
-        if st.session_state.get("code_recup_affiche"):
-            st.info(f"🔑 **Code de vérification (aperçu local) :** `{st.session_state['code_recup_affiche']}`")
-
-        with st.form("form_reset_mdp"):
-            email_res = st.text_input("Confirme ton adresse e-mail :")
-            code_res = st.text_input("Code à 6 chiffres reçu :")
-            nouv_mdp_res = st.text_input("Nouveau mot de passe Acconote (6 car., lettres + chiffres) :", type="password")
-            if st.form_submit_button("✅ Enregistrer le nouveau mot de passe", type="primary", use_container_width=True):
-                ok_mdp_r, msg_mdp_r = valider_robustesse_mdp(nouv_mdp_res)
-                if not ok_mdp_r:
-                    st.error(msg_mdp_r)
+            if st.form_submit_button("🦋 Vérifier mon ENT & changer mon mot de passe", type="primary", use_container_width=True):
+                ok_mdp_e, msg_mdp_e = valider_robustesse_mdp(nouv_mdp_ent_res)
+                if not ok_mdp_e:
+                    st.error(msg_mdp_e)
                 else:
-                    ok_r, msg_r = reinitialiser_mot_de_passe(email_res, code_res, nouv_mdp_res)
-                    if ok_r:
-                        st.session_state["code_recup_affiche"] = None
-                        st.success(msg_r)
+                    ok_re, msg_re = reinitialiser_mdp_via_ent(
+                        email_ent_res, ent_recup, id_ent_res, mdp_ent_res, nouv_mdp_ent_res
+                    )
+                    if ok_re:
+                        st.success(msg_re)
                     else:
-                        st.error(msg_r)
+                        st.error(msg_re)
 
     st.stop()
-
-# ==============================================================================
-# ÉTAPE 3 : PRÉVISUALISATION ACCONOTE+ (7 JOURS GRATUITS) AVANT L'ACCUEIL
-# ==============================================================================
 if st.session_state.get("afficher_ecran_bienvenue_plus") and not est_utilisateur_premium(profil):
     st.session_state["afficher_tutoriel"] = True
     st.session_state["tuto_etape"] = 0
@@ -421,36 +401,52 @@ if st.session_state.onglet_mobile != "AccoEx":
         '<style>'
         f'html, body, [data-testid="stAppViewContainer"] {{ background: {amb_cfg["bg"]} !important; background-size: 300% 300% !important; animation: accoBgWave 15s ease infinite !important; color: #1E1B4B; }}'
         '@keyframes accoBgWave { 0% { background-position: 0% 50%; } 50% { background-position: 100% 50%; } 100% { background-position: 0% 50%; } }'
-        '.acconote-sky { position: fixed; inset: 0; pointer-events: none; z-index: 0; overflow: hidden; }'
+        '.acconote-sky { position: fixed; inset: 0; pointer-events: none !important; z-index: -1 !important; overflow: hidden; }'
         '.acconote-float-sym { position: absolute; opacity: 0.28; animation: accoFloatSym linear infinite; user-select: none; }'
         '@keyframes accoFloatSym { 0% { transform: translateY(105vh) rotate(-10deg) scale(0.85); opacity: 0; } 20% { opacity: 0.35; } 80% { opacity: 0.3; } 100% { transform: translateY(-12vh) rotate(12deg) scale(1.05); opacity: 0; } }'
         '[data-testid="stHeader"] { background: transparent !important; }'
         '.block-container { max-width: 515px !important; padding-top: 0.85rem !important; padding-bottom: 4rem !important; position: relative; z-index: 2; }'
+        'div[data-testid="stHorizontalBlock"] { position: relative; z-index: 25 !important; }'
         '.acconote-mobile-header { background: linear-gradient(135deg, #4C1D95 0%, #6D28D9 55%, #2563EB 100%); border-radius: 24px; padding: 16px 18px; color: #FFFFFF; box-shadow: 0 12px 28px rgba(76, 29, 149, 0.32); border: 1.5px solid rgba(255, 255, 255, 0.35); margin-bottom: 12px; }'
         '.coach-card-visible { background: linear-gradient(135deg, #1E1B4B 0%, #311068 60%, #4C1D95 100%); border: 2px solid #38BDF8; border-radius: 22px; padding: 14px 16px; color: #FFFFFF; box-shadow: 0 10px 24px rgba(30, 27, 75, 0.25); margin-bottom: 12px; }'
         '.acconote-card { background: rgba(255, 255, 255, 0.94); border-radius: 22px; padding: 15px 18px; box-shadow: 0 6px 18px rgba(30, 27, 75, 0.08); border: 1.5px solid #DDD6FE; margin-bottom: 12px; }'
-        'div.stButton > button { border-radius: 14px !important; font-weight: 700 !important; border: 1.5px solid #C4B5FD !important; background-color: #FFFFFF !important; color: #4C1D95 !important; font-size: 0.78rem !important; }'
+        'div.stButton > button { border-radius: 14px !important; font-weight: 700 !important; border: 1.5px solid #C4B5FD !important; background-color: #FFFFFF !important; color: #4C1D95 !important; font-size: 0.85rem !important; }'
         'div.stButton > button[kind="primary"] { background: linear-gradient(135deg, #5B21B6, #7C3AED) !important; color: #FFFFFF !important; border: none !important; }'
         '</style>'
         f'<div class="acconote-sky">{float_amb_html}</div>'
     )
     st.markdown(css_acconote, unsafe_allow_html=True)
 
-# ==============================================================================
-# BARRE DES 6 ONGLETS BIEN VISIBLE EN HAUT
-# ==============================================================================
-nav_cols = st.columns(6)
+st.markdown(
+    """
+    <style>
+    div[data-testid="stHorizontalBlock"]:first-of-type button {
+        padding: 6px 2px !important;
+        font-size: 1.25rem !important;
+        min-height: 44px !important;
+    }
+    </style>
+    """,
+    unsafe_allow_html=True,
+)
+nav_cols = st.columns(6, gap="small")
 onglets_cfg = [
-    ("🏠\nAccueil", "Accueil"),
-    ("🕒\nEDT", "EDT"),
-    ("📅\nCoach", "Planning"),
-    ("📝\nNotes", "Notes"),
-    ("🚀\nAccoEx", "AccoEx"),
-    ("👤\nProfil", "Profil"),
+    ("🏠", "Accueil", "Accueil"),
+    ("🕒", "EDT", "Emploi du temps"),
+    ("📅", "Planning", "Coach & Simulation"),
+    ("📝", "Notes", "Notes & Compétences"),
+    ("🚀", "AccoEx", "Parcours 3D AccoEx"),
+    ("👤", "Profil", "Profil & Acconote+ 👑"),
 ]
-for idx, (label_tab, code_tab) in enumerate(onglets_cfg):
+for idx, (icone_tab, code_tab, info_tab) in enumerate(onglets_cfg):
     with nav_cols[idx]:
-        if st.button(label_tab, key=f"mob_nav_{code_tab}", type="primary" if st.session_state.onglet_mobile == code_tab else "secondary", use_container_width=True):
+        if st.button(
+            icone_tab,
+            key=f"mob_nav_{code_tab}",
+            help=info_tab,
+            type="primary" if st.session_state.onglet_mobile == code_tab else "secondary",
+            use_container_width=True,
+        ):
             if code_tab == "AccoEx" and st.session_state.onglet_mobile != "AccoEx":
                 st.session_state["jouer_transition_accoex"] = True
             st.session_state.onglet_mobile = code_tab
@@ -537,7 +533,7 @@ if st.session_state.onglet_mobile == "Accueil":
                             synchroniser_vers_accoex(profil, charger_donnees(), calculer_moyenne_generale(charger_donnees()))
                             st.rerun()
                         else:
-                            st.error(msg_p)
+                            st.error(msg_p[:160])
 
     mat_prio = bridge_data.get("matiere_prioritaire", "📐 Mathématiques")
     jours_semaine = ["Lundi", "Mardi", "Mercredi", "Jeudi", "Vendredi"]
@@ -548,385 +544,174 @@ if st.session_state.onglet_mobile == "Accueil":
     coach_banner_html = (
         '<div class="coach-card-visible">'
         '<div style="display:flex; align-items:center; justify-content:space-between; margin-bottom:6px;">'
-        '<span style="background:rgba(56,189,248,0.2); border:1px solid #38BDF8; color:#BAE6FD; font-size:11px; font-weight:800; padding:3px 10px; border-radius:999px;">🤖 TON COACH DU JOUR • SANS JUGEMENT</span>'
-        '<span style="font-size:18px;">💡</span>'
+        '<span style="background:rgba(56,189,248,0.2); border:1px solid #38BDF8; color:#BAE6FD; padding:2px 10px; border-radius:999px; font-size:11px; font-weight:800;">🎯 COACH DU JOUR</span>'
+        f'<span style="font-size:11.5px; color:#FDE047; font-weight:800;">{badge_rang} {html.escape(titre_rang)} ({xp_total} XP)</span>'
         '</div>'
-        f'<div style="font-size:14.5px; font-weight:800; color:#FDE047; margin-bottom:4px;">Prochain cap : {html.escape(prochain_cours_txt)}</div>'
-        f'<div style="font-size:12.5px; color:#F1F5F9; line-height:1.45;">'
-        f'Avance à ton rythme : 10 minutes d\'entraînement sur <b>{html.escape(mat_prio)}</b> suffisent aujourd\'hui pour entretenir tes bases et te rapprocher de {obj_str}/20.'
-        '</div></div>'
+        f'<div style="font-size:13px; line-height:1.45;">Prochain cours : <b>{html.escape(prochain_cours_txt)}</b><br>'
+        f'Priorité AccoEx : <b>{html.escape(mat_prio)}</b></div>'
+        '</div>'
     )
     st.markdown(coach_banner_html, unsafe_allow_html=True)
 
-    c_top1, c_top2, c_top3 = st.columns([1.4, 1, 1])
-    with c_top1:
-        amb_choisie = st.selectbox(
-            "🎨 Ambiance",
-            amb_dispo_acconote,
-            index=amb_dispo_acconote.index(st.session_state["ambiance_acconote"]),
-            label_visibility="collapsed",
-        )
-        if amb_choisie != st.session_state["ambiance_acconote"]:
-            st.session_state["ambiance_acconote"] = amb_choisie
-            profil["banniere"] = amb_choisie
-            sauvegarder_profil(profil)
-            st.rerun()
-    with c_top2:
-        if st.button("🧭 Guide", use_container_width=True):
-            st.session_state["afficher_tutoriel"] = True
-            st.session_state["tuto_etape"] = 0
-            st.rerun()
-    with c_top3:
-        if st.button("📜 Charte", use_container_width=True):
-            st.session_state["afficher_charte_modale"] = not st.session_state.get("afficher_charte_modale", False)
-            st.rerun()
-
-    if st.session_state.get("afficher_charte_modale"):
-        with st.container(border=True):
-            st.markdown(TEXTE_POLITIQUE_CONFIDENTIALITE)
-            if st.button("Fermer la charte", use_container_width=True):
-                st.session_state["afficher_charte_modale"] = False
-                st.rerun()
-
-    competences_liste = st.session_state.get("competences_eleve", [])
-    mode_eval = detecter_systeme_evaluation(donnees, competences_liste)
-    bilan_comp = calculer_bilan_competences(competences_liste)
-
-    if mode_eval in ("notes", "mixte"):
-        afficher_graphique_bourse(donnees, profil["objectif"], is_plus=is_plus)
-        st.caption("📐 **Méthode de calcul (Notes) :** Moyenne pondérée = somme de `(note × coefficient)` divisée par la somme des coefficients.")
-
-    if mode_eval in ("competences", "mixte") and bilan_comp["niveau_global"] is not None:
-        card_comp_gen = (
-            '<div class="acconote-card" style="background:linear-gradient(135deg,#ECFDF5,#EEF2FF);border:1.5px solid #10B981;">'
-            '<div style="display:flex;justify-content:space-between;align-items:center;gap:8px;">'
-            '<div>'
-            '<div style="font-size:11px;font-weight:800;color:#047857;">BILAN GÉNÉRAL EN COMPÉTENCES</div>'
-            f'<div style="font-size:19px;font-weight:900;color:#065F46;margin-top:3px;">{html.escape(bilan_comp["niveau_global"])}</div>'
-            '</div>'
-            f'<div style="text-align:right;font-size:12px;font-weight:800;color:#1E1B4B;flex-shrink:0;">'
-            f'🟢+ : {bilan_comp["tres_bon"]} &nbsp;|&nbsp; 🟢 : {bilan_comp["satisfaisant"]}<br>'
-            f'🟡 : {bilan_comp["fragile"]} &nbsp;|&nbsp; 🔴 : {bilan_comp["insuffisant"]}'
-            '</div></div>'
-            '<div style="font-size:11.5px;color:#334155;margin-top:8px;padding-top:6px;border-top:1px dashed #A7F3D0;">'
-            'ℹ️ <b>Échelle officielle :</b> 🟢+ Très satisfaisante • 🟢 Satisfaisante • 🟡 Fragile • 🔴 Insuffisante (zéro note ou pourcentage approximatif).'
-            '</div></div>'
-        )
-        st.markdown(card_comp_gen, unsafe_allow_html=True)
-
-        with st.container(border=True):
-            st.markdown("#### 🎯 Détail de mes Compétences")
-            comps_visibles = competences_liste if is_plus else competences_liste[:3]
-            for c_item in comps_visibles:
-                st.markdown(f"**{c_item['matiere']}** — {c_item['competence']} : **{c_item['niveau']}**")
-            if not is_plus and len(competences_liste) > 3:
-                st.caption(f"🆓 Avant-goût : 3 compétences affichées sur {len(competences_liste)}. Débloque tout le détail dans Acconote+.")
-
-    st.markdown("#### 📚 Mes matières (Notes & Compétences)")
-    couleurs_m = ["#7C3AED", "#F97316", "#10B981", "#2563EB"]
-    bilan_comp_matieres = bilan_comp.get("par_matiere", {})
-    toutes_matieres = list(dict.fromkeys(list(donnees.keys()) + list(bilan_comp_matieres.keys())))
-
-    for idx, m_nom in enumerate(toutes_matieres):
-        inf_note = donnees.get(m_nom, {"notes": []})
-        m_v = calculer_moyenne_matiere(inf_note.get("notes", []))
-        info_c_mat = bilan_comp_matieres.get(m_nom)
-        coul = couleurs_m[idx % 4]
-
-        badges_droite = []
-        pct_barre = 0
-
-        if m_v is not None:
-            val_str = str(m_v).replace(".", ",")
-            badges_droite.append(f'<span style="color:{coul};">📝 {val_str}/20</span>')
-            pct_barre = int((m_v / 20.0) * 100)
-
-        if info_c_mat is not None:
-            badges_droite.append(f'<span style="color:#059669;">🎯 {info_c_mat["resume_pastilles"]}</span>')
-            if m_v is None:
-                pct_barre = info_c_mat["jauge_pct"]
-
-        if not badges_droite:
-            badges_droite.append('<span style="color:#64748B;">En attente</span>')
-
-        detail_calcul_mat = []
-        if m_v is not None:
-            detail_calcul_mat.append(f"{len(inf_note['notes'])} note(s) pondérée(s)")
-        if info_c_mat is not None:
-            detail_calcul_mat.append(f"{info_c_mat['niveau_matiere']} ({info_c_mat['nb']} éval.)")
-
-        card_mat = (
-            f'<div class="acconote-card" style="padding:12px 16px; margin-bottom:10px;">'
-            f'<div style="display:flex; justify-content:space-between; align-items:center; font-size:14px; font-weight:800;">'
-            f'<span>{html.escape(m_nom)}</span>'
-            f'<span>{" &nbsp;•&nbsp; ".join(badges_droite)}</span>'
-            f'</div>'
-            f'<div style="font-size:11px; color:#64748B; margin-top:3px;">{" | ".join(detail_calcul_mat) if detail_calcul_mat else "Aucune évaluation saisie"}</div>'
-            f'<div style="background:#EEF2FF; height:8px; border-radius:999px; margin-top:7px;"><div style="background:{coul}; width:{pct_barre}%; height:8px; border-radius:999px;"></div></div>'
-            f'</div>'
-        )
-        st.markdown(card_mat, unsafe_allow_html=True)
-
-    banner_accoex = (
-        f'<div class="acconote-card" style="background:linear-gradient(135deg, #4C1D95, #7C3AED, #F97316); color:white; border:none;">'
-        f'<div style="display:flex; justify-content:space-between; align-items:center; margin-bottom:8px;"><div><div style="font-size:11px; font-weight:800;">ENTRAÎNEMENT AUX CONNAISSANCES</div>'
-        f'<div style="font-size:18px; font-weight:800;">🎓 AccoEx by Acconote</div><div style="font-size:12px;">Conseil du coach : <b>{html.escape(mat_prio)}</b> • {st.session_state["accoex_xp"]} XP</div></div><div style="font-size:34px;">🚀</div></div>'
-        f'<div style="background:rgba(15,23,42,0.38); border-radius:12px; padding:8px 10px; font-size:11.5px; line-height:1.4; color:#FEF3C7;">'
-        f'ℹ️ <b>Note pédagogique :</b> Ces exercices servent à entraîner tes connaissances de base et ne suffisent pas encore à eux seuls pour préparer une évaluation complète. Nous enrichissons régulièrement AccoEx de nouveaux exercices pour le rendre toujours plus complet !'
-        f'</div></div>'
+    apprec_txt, apprec_col = obtenir_appreciation_bienveillante(moy_gen)
+    moy_str = str(round(moy_affichee, 2)).replace(".", ",")
+    st.markdown(
+        f'<div class="acconote-card">'
+        f'<div style="display:flex; justify-content:space-between; align-items:center;">'
+        f'<div><div style="font-size:12px; color:#64748B; font-weight:700;">MOYENNE GÉNÉRALE</div>'
+        f'<div style="font-size:32px; font-weight:900; color:#1E1B4B;">{moy_str}<span style="font-size:16px; color:#64748B;">/20</span></div></div>'
+        f'<div style="text-align:right;"><div style="background:{apprec_col}18; color:{apprec_col}; padding:4px 10px; border-radius:999px; font-size:12px; font-weight:800;">{apprec_txt}</div>'
+        f'<div style="font-size:11.5px; color:#64748B; margin-top:4px;">Objectif : <b>{obj_str}/20</b></div></div>'
+        f'</div></div>',
+        unsafe_allow_html=True,
     )
-    st.markdown(banner_accoex, unsafe_allow_html=True)
-    if st.button("🚀 Lancer ma séance d'entraînement sur AccoEx", type="primary", use_container_width=True):
-        st.session_state["accoex_matiere"] = mat_prio
-        st.session_state["jouer_transition_accoex"] = True
-        st.session_state.onglet_mobile = "AccoEx"
-        st.rerun()
+
+    afficher_graphique_bourse(donnees, moy_affichee, float(profil["objectif"]))
+
+    if not is_plus:
+        afficher_bandeau_conversion_doux()
+
+    c_act1, c_act2 = st.columns(2)
+    with c_act1:
+        if st.button("🚀 Lancer mon parcours AccoEx", type="primary", use_container_width=True):
+            st.session_state["jouer_transition_accoex"] = True
+            st.session_state.onglet_mobile = "AccoEx"
+            st.rerun()
+    with c_act2:
+        if st.button("🔮 Simulation rapide & stats 👑", use_container_width=True):
+            st.session_state.onglet_mobile = "Planning"
+            st.rerun()
 
 elif st.session_state.onglet_mobile == "EDT":
-    st.markdown("### 🕒 Mon Emploi du Temps")
-    jours_liste = ["Lundi", "Mardi", "Mercredi", "Jeudi", "Vendredi"]
-    jour_defaut = jours_liste[min(4, datetime.now().weekday())]
+    st.markdown("### 🕒 Emploi du temps")
+    jours_semaine = ["Lundi", "Mardi", "Mercredi", "Jeudi", "Vendredi"]
+    jour_defaut = jours_semaine[min(4, datetime.now().weekday())]
 
     if is_plus:
-        jour_sel = st.selectbox("Jour de la semaine :", jours_liste, index=jours_liste.index(jour_defaut))
+        jour_sel = st.radio("Jour de la semaine (👑 Semaine complète) :", jours_semaine, index=jours_semaine.index(jour_defaut), horizontal=True)
     else:
+        st.info(f"📅 Affichage du jour (**{jour_defaut}**). Passe à **👑 Acconote+** dans l'onglet Profil pour voir toute la semaine.")
         jour_sel = jour_defaut
-        st.info(f"🆓 **Avant-goût :** Affichage du jour (**{jour_sel}**). Débloque la semaine complète avec Acconote+ (7j gratuits).")
 
-    cours_du_jour = st.session_state["emploi_du_temps"].get(jour_sel, [])
-    if not cours_du_jour:
-        st.write("Aucun cours prévu sur ce créneau.")
+    cours_liste = st.session_state["emploi_du_temps"].get(jour_sel, [])
+    if not cours_liste:
+        st.caption("Aucun cours enregistré pour ce jour.")
     else:
-        for idx_c, cours in enumerate(cours_du_jour):
-            mat_c = cours["matiere"]
-            card_cours = (
-                '<div class="acconote-card" style="padding:13px 16px;margin-bottom:10px;">'
-                f'<div style="display:flex;justify-content:space-between;align-items:center;">'
-                f'<span style="font-size:12px;font-weight:800;color:#6D28D9;">⏰ {html.escape(cours["heure"])}</span>'
-                f'<span style="background:#EEF2FF;color:#4C1D95;font-size:11px;font-weight:700;padding:2px 9px;border-radius:999px;">📍 {html.escape(cours["salle"])}</span>'
-                f'</div>'
-                f'<div style="font-size:16px;font-weight:800;color:#1E1B4B;margin-top:4px;">{html.escape(mat_c)}</div>'
-                f'<div style="font-size:12.5px;color:#475569;margin-top:2px;">📖 {html.escape(cours["theme"])}</div>'
-                '</div>'
+        for c in cours_liste:
+            st.markdown(
+                f'<div class="acconote-card" style="padding:11px 14px; margin-bottom:8px;">'
+                f'<div style="display:flex; justify-content:space-between; align-items:center;">'
+                f'<div><b>{html.escape(c.get("matiere", ""))}</b><div style="font-size:12px; color:#64748B;">Salle {html.escape(str(c.get("salle", "—")))}</div></div>'
+                f'<div style="background:#EDE9FE; color:#5B21B6; font-weight:800; padding:4px 10px; border-radius:10px; font-size:12px;">{html.escape(c.get("heure", ""))}</div>'
+                f'</div></div>',
+                unsafe_allow_html=True,
             )
-            st.markdown(card_cours, unsafe_allow_html=True)
-            if st.button(f"🚀 Réviser {mat_c} sur AccoEx", key=f"edt_go_{jour_sel}_{idx_c}", use_container_width=True):
-                st.session_state["accoex_matiere"] = MAP_MATIERES_ACCOEX.get(mat_c, "📐 Mathématiques")
-                st.session_state["jouer_transition_accoex"] = True
-                st.session_state.onglet_mobile = "AccoEx"
-                st.rerun()
 
 elif st.session_state.onglet_mobile == "Planning":
-    st.markdown("### 📅 Coaching & Orientation")
-    with st.container(border=True):
-        choix_etab = st.selectbox("Établissement visé :", list(BASE_ORIENTATION.keys()), index=list(BASE_ORIENTATION.keys()).index(profil["lycee_vise"]))
-        infos_e = BASE_ORIENTATION[choix_etab]
-        _, _, detail_e = analyser_adequation_etablissement(choix_etab, moy_gen, donnees, calculer_moyenne_matiere)
-        appreciation_globale, _ = obtenir_appreciation_bienveillante(moy_gen)
-        st.write(f"📍 **{infos_e['ville']}** • {infos_e['categorie']} — **{appreciation_globale}**")
-        st.caption(detail_e)
-        if choix_etab != profil["lycee_vise"] and st.button("🎯 Définir comme cap", type="primary", use_container_width=True):
-            profil["lycee_vise"] = choix_etab
-            sauvegarder_profil(profil)
-            st.rerun()
+    st.markdown("### 📅 Coach IA, Orientation & Simulation")
+    afficher_simulateur_et_stats_avances(donnees, profil)
 
-    afficher_simulateur_et_stats_avances(profil, donnees)
+    st.markdown("#### 🎓 Cap & Orientation")
+    _, statut_ori, detail_ori = analyser_adequation_etablissement(
+        profil["lycee_vise"], moy_gen, donnees, calculer_moyenne_matiere
+    )
+    st.info(f"**{statut_ori}**\n\n{detail_ori}")
 
 elif st.session_state.onglet_mobile == "Notes":
-    st.markdown("### 📝 Mes Notes & Compétences")
-    mode_saisie = st.radio(
-        "Type d'évaluation à ajouter :",
-        ["🎯 Pastille de Compétence (Pronote)", "🔢 Note chiffrée (/20)"],
-        horizontal=True,
-    )
+    st.markdown("### 📝 Notes & Compétences")
+    tab_n, tab_c = st.tabs(["📊 Mes Notes", "🎯 Mes Compétences"])
 
-    with st.container(border=True):
-        mat_choisie = st.selectbox("Matière :", MATIERES_COLLEGE)
-        if mat_choisie not in donnees:
-            donnees[mat_choisie] = {"coef": 3, "notes": []}
+    with tab_n:
+        with st.expander("➕ Ajouter une note", expanded=False):
+            with st.form("form_ajout_note"):
+                mat_sel = st.selectbox("Matière :", list(donnees.keys()))
+                c_n1, c_n2 = st.columns(2)
+                with c_n1:
+                    val_note = st.number_input("Note (/20) :", 0.0, 20.0, 15.0, 0.25)
+                with c_n2:
+                    coef_note = st.number_input("Coefficient :", 0.5, 10.0, 1.0, 0.5)
+                titre_note = st.text_input("Intitulé (ex : DS Fractions) :", placeholder="Devoir surveillé")
 
-        if mode_saisie == "🎯 Pastille de Compétence (Pronote)":
-            st.caption("Échelle officielle Pronote : 🟢+ Très satisfaisante • 🟢 Satisfaisante • 🟡 Fragile • 🔴 Insuffisante")
-            with st.form("ajout_competence_pronote", clear_on_submit=True):
-                comp_intitule = st.text_input("Intitulé de la compétence :", placeholder="Ex : Utiliser le théorème de Pythagore")
-                pastille_choix = st.selectbox(
-                    "Pastille obtenue sur Pronote :",
-                    [
-                        "++ | 🟢+ Maîtrise très satisfaisante",
-                        "+ | 🟢 Maîtrise satisfaisante",
-                        "~ | 🟡 Maîtrise fragile",
-                        "- | 🔴 Maîtrise insuffisante",
-                    ],
-                )
-                if st.form_submit_button("✅ Enregistrer la compétence (+25 XP)", type="primary", use_container_width=True):
-                    code_p, lib_p = pastille_choix.split(" | ", 1)
-                    st.session_state["competences_eleve"].insert(0, {
-                        "matiere": mat_choisie,
-                        "competence": nettoyer_texte(comp_intitule, 100) or "Compétence évaluée",
-                        "code_pastille": code_p.strip(),
-                        "niveau": lib_p.strip(),
-                    })
-                    profil["xp"] += 25
-                    sauvegarder_profil(profil)
-                    st.rerun()
-        else:
-            nb_notes_actuelles = len(donnees[mat_choisie]["notes"])
-            limite_atteinte = (not is_plus) and (nb_notes_actuelles >= 3)
-
-            if limite_atteinte:
-                st.info("🆓 **Limite de l'avant-goût atteinte (3 notes par matière).** Passe à Acconote+ (7j gratuits) pour ajouter toutes tes notes !")
-                afficher_bandeau_conversion_doux("Enregistre toutes tes notes de l'année sans limite avec Acconote+.", cle_unique="limite_notes")
-            else:
-                with st.form("ajout_note_mobile", clear_on_submit=True):
-                    c_n1, c_n2 = st.columns(2)
-                    note_v = c_n1.number_input("Note (/20) :", 0.0, 20.0, 16.0, 0.5)
-                    coef_v = c_n2.selectbox("Coefficient :", [0.5, 1.0, 2.0, 3.0, 4.0], index=1)
-                    if st.form_submit_button("✅ Enregistrer la note (+25 XP)", type="primary", use_container_width=True):
-                        donnees[mat_choisie]["notes"].append({
-                            "note": note_v,
-                            "coef": coef_v,
+                if st.form_submit_button("✅ Enregistrer la note", type="primary", use_container_width=True):
+                    nb_notes_mat = len(donnees[mat_sel].get("notes", []))
+                    if not is_plus and nb_notes_mat >= 3:
+                        st.warning("👑 Limite de 3 notes par matière atteinte en gratuit. Débloque les notes illimitées avec **👑 Acconote+** !")
+                    else:
+                        donnees[mat_sel]["notes"].append({
+                            "note": float(val_note),
+                            "coef": float(coef_note),
+                            "titre": nettoyer_texte(titre_note, 40) or "Évaluation",
                             "date": datetime.now().strftime("%d/%m"),
                         })
                         sauvegarder_donnees(donnees)
-                        profil["xp"] += 25
-                        sauvegarder_profil(profil)
                         synchroniser_vers_accoex(profil, donnees, calculer_moyenne_generale(donnees))
                         st.rerun()
 
-    bilan_c_notes = calculer_bilan_competences(st.session_state.get("competences_eleve", [])).get("par_matiere", {})
-    toutes_mat_notes = list(dict.fromkeys(list(donnees.keys()) + list(bilan_c_notes.keys())))
-    for mat_nom in toutes_mat_notes:
-        inf = donnees.get(mat_nom, {"notes": []})
-        moy_m = calculer_moyenne_matiere(inf.get("notes", []))
-        comp_m = bilan_c_notes.get(mat_nom)
-        titre_parts = [mat_nom]
-        if moy_m is not None:
-            titre_parts.append(f"📝 {moy_m}/20")
-        if comp_m is not None:
-            titre_parts.append(f"🎯 {comp_m['resume_pastilles']}")
+        for mat_nom, inf in donnees.items():
+            m_mat = calculer_moyenne_matiere(inf.get("notes", []))
+            m_txt = f"{str(round(m_mat, 2)).replace('.', ',')}/20" if m_mat is not None else "—"
+            limite_tag = "" if is_plus else f" ({len(inf.get('notes', []))}/3 gratuit • 👑 illimité)"
+            with st.expander(f"{mat_nom} — Moyenne : {m_txt}{limite_tag}", expanded=False):
+                for idx_n, n_item in enumerate(inf.get("notes", [])):
+                    col_n_txt, col_n_del = st.columns([4, 1])
+                    with col_n_txt:
+                        st.write(f"**{n_item['note']}/20** (coef {n_item['coef']}) — {n_item.get('titre', 'Devoir')}")
+                    with col_n_del:
+                        if st.button("🗑️", key=f"del_n_{mat_nom}_{idx_n}"):
+                            inf["notes"].pop(idx_n)
+                            sauvegarder_donnees(donnees)
+                            st.rerun()
 
-        with st.expander(" • ".join(titre_parts), expanded=True):
-            if inf.get("notes"):
-                st.write("**Notes :** " + " • ".join(f"**{n['note']}/20** *(coef {n.get('coef',1)})*" for n in inf["notes"]))
-            if comp_m is not None:
-                st.write(f"**Compétences ({comp_m['niveau_matiere']}) :** {comp_m['resume_pastilles']}")
-            if st.button("🚀 Consolider sur AccoEx", key=f"go_ex_{mat_nom}"):
-                st.session_state["accoex_matiere"] = MAP_MATIERES_ACCOEX.get(mat_nom, mat_nom)
-                st.session_state["jouer_transition_accoex"] = True
-                st.session_state.onglet_mobile = "AccoEx"
-                st.rerun()
+    with tab_c:
+        comps = st.session_state.get("competences_eleve", [])
+        bilan_c = calculer_bilan_competences(comps)
+        st.caption(f"Bilan compétences : {bilan_c}")
+        max_c = len(comps) if is_plus else min(3, len(comps))
+        for c_item in comps[:max_c]:
+            st.markdown(f"- **{c_item.get('matiere', '')}** — {c_item.get('intitule', '')} : `{c_item.get('niveau', 'Acquis')}`")
+        if not is_plus and len(comps) > 3:
+            st.info(f"👑 +{len(comps) - 3} autres compétences disponibles avec **👑 Acconote+** !")
 
 elif st.session_state.onglet_mobile == "AccoEx":
-    afficher_module_accoex(profil, moy_affichee)
+    afficher_module_accoex(profil, moy_affichee, is_plus)
 
 elif st.session_state.onglet_mobile == "Profil":
-    afficher_boutique_acconote_plus(profil, mode_ecran_connexion=False)
+    st.markdown("### 👤 Mon Profil & 👑 Acconote+")
+    afficher_boutique_acconote_plus(profil)
 
-    st.markdown("### 🦋 Mon ENT / Pronote")
-    with st.container(border=True):
-        ent_courant = profil.get("ent_nom") or "Aucun ENT connecté"
-        st.write(f"ENT actuel : **{ent_courant}**")
-        nouvel_ent = st.selectbox("Changer d'ENT :", list(CATALOGUE_ENT_PAPILLON.keys()), key="profil_switch_ent")
-        c_pe1, c_pe2 = st.columns(2)
-        with c_pe1:
-            nouvel_id_ent = st.text_input("Identifiant ENT :", key="profil_id_ent")
-        with c_pe2:
-            nouveau_mdp_ent = st.text_input("Mot de passe ENT :", type="password", key="profil_mdp_ent")
-
-        c_bpe1, c_bpe2 = st.columns(2)
-        with c_bpe1:
-            if st.button("🔄 Valider ce nouvel ENT", type="primary", use_container_width=True):
-                if nouvel_id_ent.strip() and nouveau_mdp_ent.strip():
-                    ok_p, msg_p, notes_p, edt_p, comp_p = connecter_ent_direct_papillon(nouvel_ent, nouvel_id_ent, nouveau_mdp_ent)
-                    if ok_p:
-                        if notes_p is not None:
-                            sauvegarder_donnees(notes_p)
-                        if edt_p:
-                            st.session_state["emploi_du_temps"] = edt_p
-                        if comp_p:
-                            st.session_state["competences_eleve"] = comp_p
-                        st.session_state["pronote_connecte"] = True
-                        profil["ent_nom"] = nouvel_ent
-                        sauvegarder_profil(profil)
-                        synchroniser_vers_accoex(profil, charger_donnees(), calculer_moyenne_generale(charger_donnees()))
-                        st.success(f"✅ Connecté à : {nouvel_ent}")
-                        st.rerun()
-                    else:
-                        st.error(msg_p)
-                else:
-                    st.warning("Saisis l'identifiant et le mot de passe ENT.")
-        with c_bpe2:
-            if st.button("🧹 Réinitialiser l'ENT", use_container_width=True):
-                st.session_state["pronote_connecte"] = False
-                profil["ent_nom"] = ""
-                sauvegarder_profil(profil)
-                st.info("ENT déconnecté. Tu peux en choisir un autre.")
-                st.rerun()
-
-    mat_prio_profil = bridge_data.get("matiere_prioritaire", "📐 Mathématiques")
-    with st.expander("📩 Centre E-mails Coach & Mises à jour"):
-        type_mail = st.selectbox(
-            "Modèle d'e-mail :",
-            ["📊 Bilan hebdomadaire du Coach", "🚀 Incitation douce à revenir", "✨ Annonce de mise à jour"],
-        )
-        if type_mail == "📊 Bilan hebdomadaire du Coach":
-            suj_m, corps_m = generer_email_bilan_coach(profil, moy_affichee, mat_prio_profil, xp_total)
-        elif type_mail == "🚀 Incitation douce à revenir":
-            suj_m, corps_m = generer_email_incitation_retour(profil, mat_prio_profil)
-        else:
-            suj_m, corps_m = generer_email_mise_a_jour(
-                profil,
-                "Nouveaux exercices de consolidation & graphique boursier",
-                "• Ajout de nouvelles séries d'entraînement aux connaissances\n• Nouveau graphique haute précision et suivi des compétences",
-            )
-        st.text_input("Sujet :", value=suj_m, disabled=True)
-        st.text_area("Contenu de l'e-mail :", value=corps_m, height=170, disabled=True)
-        if st.button("📤 Tester l'envoi vers mon e-mail", use_container_width=True):
-            ok_m, info_m = envoyer_email_smtp(profil.get("email", ""), suj_m, corps_m)
-            if ok_m:
-                st.success(info_m)
-            else:
-                st.info(info_m)
-
-    st.markdown("### 👤 Mon Profil, E-mail & RGPD")
-    with st.container(border=True):
-        nouv_email = st.text_input("Adresse e-mail (bilans hebdomadaires & récupération) :", value=profil.get("email", ""))
-        nouv_notif = st.checkbox("📩 Recevoir le bilan chaque semaine et les nouveautés par e-mail", value=profil.get("notif_hebdo", True))
-        nouv_cl = st.selectbox("Classe :", NIVEAUX, index=NIVEAUX.index(profil["classe"]) if profil["classe"] in NIVEAUX else 2)
-        nouv_av = st.selectbox("Avatar :", AVATARS_DISPO, index=AVATARS_DISPO.index(profil["avatar"]) if profil["avatar"] in AVATARS_DISPO else 0)
-        nouv_amb = st.selectbox("Ambiance visuelle :", amb_dispo_acconote, index=amb_dispo_acconote.index(st.session_state["ambiance_acconote"]))
-        nouv_obj = st.slider("Objectif de moyenne (/20) :", 10.0, 20.0, float(profil["objectif"]), 0.5)
-        if st.button("💾 Enregistrer", type="primary", use_container_width=True):
-            if not valider_email_strict(nouv_email):
-                st.error("Adresse e-mail invalide.")
-            else:
-                profil["email"] = nouv_email.strip().lower()
-                profil["notif_hebdo"] = nouv_notif
-                profil["classe"] = nouv_cl
-                profil["avatar"] = nouv_av
-                profil["banniere"] = nouv_amb
-                profil["objectif"] = nouv_obj
-                sauvegarder_profil(profil)
-                st.session_state["ambiance_acconote"] = nouv_amb
-                st.session_state["accoex_niveau"] = nouv_cl
-                synchroniser_vers_accoex(profil, donnees, moy_gen)
-                st.success("✅ Profil enregistré !")
-                st.rerun()
-
-    if st.button("🚪 Se déconnecter (Changer d'élève / de compte)", use_container_width=True):
-        for cle_reset in ["notes_utilisateur", "pronote_connecte", "emploi_du_temps", "competences_eleve", "acconote_plus"]:
-            st.session_state.pop(cle_reset, None)
-        sauvegarder_profil(None)
+    st.markdown("---")
+    st.markdown("#### 🎨 Personnalisation & Ambiance")
+    st.caption("Les ambiances marquées 👑 font partie d'Acconote+.")
+    choix_amb = st.selectbox(
+        "Ambiance visuelle :",
+        amb_dispo_acconote,
+        index=amb_dispo_acconote.index(st.session_state["ambiance_acconote"]),
+    )
+    if choix_amb != st.session_state["ambiance_acconote"]:
+        st.session_state["ambiance_acconote"] = choix_amb
+        profil["banniere"] = choix_amb
+        sauvegarder_profil(profil)
         st.rerun()
 
-    with st.expander("📜 Consulter la Politique de Confidentialité (RGPD)"):
+    with st.form("form_edit_profil"):
+        nouv_prenom = st.text_input("Prénom :", value=profil.get("prenom", ""))
+        nouv_classe = st.selectbox("Classe :", NIVEAUX, index=NIVEAUX.index(profil.get("classe", "4ème")) if profil.get("classe") in NIVEAUX else 2)
+        nouv_obj = st.number_input("Objectif moyenne (/20) :", 10.0, 20.0, float(profil.get("objectif", 16.5)), 0.5)
+        nouv_lycee = st.selectbox("Cap / Établissement visé :", list(BASE_ORIENTATION.keys()), index=list(BASE_ORIENTATION.keys()).index(profil["lycee_vise"]))
+        if st.form_submit_button("💾 Enregistrer mes modifications", type="primary", use_container_width=True):
+            profil["prenom"] = nettoyer_texte(nouv_prenom, 40) or profil["prenom"]
+            profil["classe"] = nouv_classe
+            profil["objectif"] = float(nouv_obj)
+            profil["lycee_vise"] = nouv_lycee
+            st.session_state["accoex_niveau"] = nouv_classe
+            sauvegarder_profil(profil)
+            st.success("✅ Profil mis à jour !")
+            st.rerun()
+
+    with st.expander("🛡️ Charte RGPD & Déconnexion"):
         st.markdown(TEXTE_POLITIQUE_CONFIDENTIALITE)
-
-    donnees_export = json.dumps({"profil": profil, "notes": donnees, "competences": st.session_state.get("competences_eleve", [])}, ensure_ascii=False, indent=2)
-    st.download_button("📥 Télécharger mes données (Portabilité RGPD)", data=donnees_export, file_name=f"acconote_{profil['prenom']}.json", mime="application/json", use_container_width=True)
-
-    if st.button("🗑️ Supprimer mon compte et toutes mes données (Droit à l'effacement RGPD)", use_container_width=True):
-        for cle_reset in list(st.session_state.keys()):
-            del st.session_state[cle_reset]
-        sauvegarder_profil(None)
-        st.rerun()
+        if st.button("🚪 Se déconnecter de mon compte", use_container_width=True):
+            for k_reset in ["profil", "notes_utilisateur"]:
+                st.session_state.pop(k_reset, None)
+            sauvegarder_profil(None)
+            st.rerun()
