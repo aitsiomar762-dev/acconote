@@ -7,7 +7,7 @@ PRIX_ANNUEL_EUR = "34,99 €/an"
 
 AVANTAGES_ACCONOTE_PLUS = [
     ("👑", "Parcours complet 6/6 & Trophées 🏆", "Débloque les étapes 3 à 6 (Application, Problème, Défi et Trophée) sur tous les chapitres de la 6ème à la Terminale."),
-    ("👑", "Vies illimitées (∞) sur AccoEx", "Entraîne-toi sans limite de 5 vies ni temps d'attente entre deux séries d'exercices."),
+    ("👑", "Vies illimitées (∞) & Zéro publicité", "Entraîne-toi sans limite de 5 vies et supprime 100 % des encarts publicitaires."),
     ("👑", "Fiches méthodes complètes + indices + corrigés", "Accès intégral aux leçons détaillées, aux indices pas-à-pas et aux explications en cas d'erreur."),
     ("👑", "Notes & compétences illimitées", "Ajoute autant de notes et de compétences que tu veux dans chaque matière (contre 3 en gratuit)."),
     ("👑", "Emploi du temps complet de la semaine", "Visualise tous tes cours du lundi au vendredi (contre uniquement les cours du jour en gratuit)."),
@@ -15,30 +15,38 @@ AVANTAGES_ACCONOTE_PLUS = [
     ("👑", "Toutes les ambiances visuelles & bannières", "Personnalise ton espace avec tous les thèmes exclusifs Acconote+."),
 ]
 
+
 def est_abonne_acconote_plus(profil: dict | None) -> bool:
     if not isinstance(profil, dict):
         return False
     return bool(profil.get("acconote_plus", False))
 
+
 def est_utilisateur_premium(profil: dict | None) -> bool:
     return est_abonne_acconote_plus(profil)
+
 
 def verifier_retour_paiement_stripe(profil: dict | None = None):
     params = st.query_params
     statut = params.get("stripe_status", "")
+    session_id = params.get("session_id", "")
     cible_profil = profil if isinstance(profil, dict) else st.session_state.get("profil")
 
     if statut == "success" and isinstance(cible_profil, dict):
         cible_profil["acconote_plus"] = True
+        if session_id:
+            cible_profil["stripe_session_id"] = str(session_id)
         st.session_state["acconote_plus"] = True
+        st.session_state["afficher_ecran_bienvenue_plus"] = False
         email = cible_profil.get("email", "")
         if email:
             synchroniser_compte_cloud(email, cible_profil)
         st.query_params.clear()
-        st.toast("👑 Bienvenue dans Acconote+ ! Toutes les fonctionnalités sont débloquées.", icon="🎉")
+        st.toast("👑 Paiement Stripe confirmé ! Acconote+ est actif.", icon="🎉")
     elif statut == "cancel":
         st.query_params.clear()
         st.warning("Paiement annulé. Ton compte reste en version gratuite.")
+
 
 def _creer_session_checkout_stripe(formule: str, email_client: str, url_retour: str) -> tuple[bool, str]:
     cle_stripe = os.environ.get("STRIPE_SECRET_KEY", "").strip()
@@ -48,7 +56,7 @@ def _creer_session_checkout_stripe(formule: str, email_client: str, url_retour: 
         except Exception:
             cle_stripe = ""
     if not cle_stripe:
-        return False, "Mode démonstration : la clé marchande Stripe n'est pas encore branchée."
+        return False, "Mode aperçu : ajoute STRIPE_SECRET_KEY dans les Secrets Streamlit pour activer le paiement réel."
 
     try:
         import stripe
@@ -71,12 +79,13 @@ def _creer_session_checkout_stripe(formule: str, email_client: str, url_retour: 
                 },
                 "quantity": 1,
             }],
-            success_url=f"{url_retour}?stripe_status=success",
+            success_url=f"{url_retour}?stripe_status=success&session_id={{CHECKOUT_SESSION_ID}}",
             cancel_url=f"{url_retour}?stripe_status=cancel",
         )
         return True, session.url
     except Exception as exc:
         return False, f"Erreur Stripe : {exc}"
+
 
 def afficher_tableau_comparatif_gratuit_vs_plus():
     st.markdown(
@@ -93,9 +102,9 @@ def afficher_tableau_comparatif_gratuit_vs_plus():
                 <div style="text-align:center;font-weight:800;color:#6D28D9;">👑 6/6 + Trophées 🏆</div>
             </div>
             <div style="display:grid;grid-template-columns:1.5fr 1fr 1fr;font-size:12px;padding:9px 12px;border-bottom:1px solid #EDE9FE;color:#1E293B;background:#FAF5FF;">
-                <div><b>Vies sur les exercices</b></div>
-                <div style="text-align:center;">5 vies</div>
-                <div style="text-align:center;font-weight:800;color:#6D28D9;">👑 Illimitées (∞)</div>
+                <div><b>Vies & Publicité</b></div>
+                <div style="text-align:center;">5 vies + Pub</div>
+                <div style="text-align:center;font-weight:800;color:#6D28D9;">👑 Vies ∞ • 0 Pub</div>
             </div>
             <div style="display:grid;grid-template-columns:1.5fr 1fr 1fr;font-size:12px;padding:9px 12px;border-bottom:1px solid #EDE9FE;color:#1E293B;">
                 <div><b>Fiches méthodes & corrigés</b></div>
@@ -122,12 +131,15 @@ def afficher_tableau_comparatif_gratuit_vs_plus():
         unsafe_allow_html=True,
     )
 
+
 def afficher_encart_upsell_compact(raison: str):
     st.info(f"👑 **Fonctionnalité Acconote+ :** {raison} — *7 jours d'essai gratuit puis {PRIX_MENSUEL_EUR} dans l'onglet Profil.*")
 
+
 def afficher_bandeau_conversion_doux(message: str = "", cle_unique: str = ""):
-    txt = message or "Débloque le parcours 6/6, les vies illimitées et les fiches méthodes complètes"
+    txt = message or "Débloque le parcours 6/6, les vies illimitées, zéro pub et les fiches méthodes complètes"
     afficher_encart_upsell_compact(txt)
+
 
 def afficher_boutique_acconote_plus(profil: dict, mode_ecran_connexion: bool = False):
     est_plus = est_abonne_acconote_plus(profil)
@@ -137,7 +149,7 @@ def afficher_boutique_acconote_plus(profil: dict, mode_ecran_connexion: bool = F
         'border:2px solid #FDE047;border-radius:22px;padding:18px;color:#FFFFFF;margin-bottom:12px;">'
         '<div style="font-size:20px;font-weight:900;">👑 Espace Acconote+</div>'
         '<div style="font-size:12.5px;color:#E0E7FF;margin-top:4px;">'
-        'Débloque toutes les étapes AccoEx, les fiches méthodes complètes, les vies illimitées et le suivi sans limite.'
+        'Paiement 100 % sécurisé par Stripe • 7 jours d\'essai gratuit, résiliable à tout moment.'
         '</div>'
         '</div>',
         unsafe_allow_html=True,
@@ -149,7 +161,7 @@ def afficher_boutique_acconote_plus(profil: dict, mode_ecran_connexion: bool = F
         st.markdown(f"- {badge} **{titre}** : {desc}")
 
     if est_plus:
-        st.success("👑 **Ton abonnement Acconote+ est ACTIF !** Toutes les fonctionnalités sont débloquées.")
+        st.success("👑 **Ton abonnement Acconote+ est ACTIF !** Toutes les fonctionnalités sont débloquées et les publicités sont supprimées.")
         if st.button("Repasser en mode Gratuit (test)", use_container_width=True):
             profil["acconote_plus"] = False
             st.session_state["acconote_plus"] = False
@@ -157,13 +169,15 @@ def afficher_boutique_acconote_plus(profil: dict, mode_ecran_connexion: bool = F
             st.rerun()
         return
 
+    st.caption("🔒 **Paiement sécurisé Stripe :** Si tu es mineur, demande l'accord et la carte bancaire d'un parent / responsable légal.")
     c1, c2 = st.columns(2)
     with c1:
         if st.button(f"👑 Essai 7j puis {PRIX_MENSUEL_EUR}", type="primary", use_container_width=True):
             ok, res = _creer_session_checkout_stripe("mensuel", profil.get("email", ""), "https://streamlit.app")
             if ok:
-                st.link_button("💳 Finaliser sur Stripe", res, use_container_width=True)
+                st.link_button("💳 Payer en sécurité sur Stripe ➔", res, type="primary", use_container_width=True)
             else:
+                st.info(res)
                 profil["acconote_plus"] = True
                 st.session_state["acconote_plus"] = True
                 st.session_state["afficher_ecran_bienvenue_plus"] = False
@@ -173,8 +187,9 @@ def afficher_boutique_acconote_plus(profil: dict, mode_ecran_connexion: bool = F
         if st.button(f"👑 Essai 7j puis {PRIX_ANNUEL_EUR}", use_container_width=True):
             ok, res = _creer_session_checkout_stripe("annuel", profil.get("email", ""), "https://streamlit.app")
             if ok:
-                st.link_button("💳 Finaliser sur Stripe", res, use_container_width=True)
+                st.link_button("💳 Payer en sécurité sur Stripe ➔", res, type="primary", use_container_width=True)
             else:
+                st.info(res)
                 profil["acconote_plus"] = True
                 st.session_state["acconote_plus"] = True
                 st.session_state["afficher_ecran_bienvenue_plus"] = False

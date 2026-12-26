@@ -10,7 +10,14 @@ from calculs import (
     detecter_systeme_evaluation,
     calculer_bilan_competences,
 )
-from mentor import AVATARS_DISPO, FACTIONS_PAR_MATIERE, MATIERES_COLLEGE, calculer_rang_avatar, charger_profil, sauvegarder_profil
+from mentor import (
+    AVATARS_DISPO,
+    FACTIONS_PAR_MATIERE,
+    MATIERES_COLLEGE,
+    calculer_rang_avatar,
+    charger_profil,
+    sauvegarder_profil,
+)
 from orientation import BASE_ORIENTATION, analyser_adequation_etablissement
 from exercices_db import NIVEAUX
 from accoex_ui import afficher_module_accoex
@@ -46,6 +53,7 @@ from securite import (
     enregistrer_echec_login,
     reinitialiser_tentatives_login,
 )
+from publicite_sponsor import afficher_banniere_pub_non_ciblee
 
 st.set_page_config(
     page_title="Acconote & AccoEx — Coach Scolaire",
@@ -151,7 +159,6 @@ def synchroniser_vers_accoex(profil_actuel: dict, donnees_notes: dict, moy_gener
     bridge["notes_par_matiere"] = notes_simplifiees
     sauvegarder_donnees_acconote(bridge)
     return bridge
-
 donnees = charger_donnees()
 profil = charger_profil()
 bridge_init = charger_donnees_acconote()
@@ -205,6 +212,7 @@ if profil is not None and profil.get("acconote_plus"):
 if not st.session_state.get("charte_acceptee"):
     afficher_ecran_acceptation_charte()
     st.stop()
+
 if profil is None:
     st.markdown(
         '<div style="background:linear-gradient(135deg,#4C1D95,#6D28D9,#2563EB);border-radius:24px;padding:20px;color:white;text-align:center;margin-bottom:14px;">'
@@ -454,7 +462,6 @@ for idx, (icone_tab, code_tab, info_tab) in enumerate(onglets_cfg):
 
 if st.session_state.get("afficher_tutoriel") and st.session_state.onglet_mobile != "AccoEx":
     afficher_tutoriel_interactif(profil)
-
 if st.session_state.onglet_mobile == "Accueil":
     amb_cfg = AMBIANCES_ACCONOTE.get(st.session_state["ambiance_acconote"], AMBIANCES_ACCONOTE["🏆 Excellence & Ambition"])
     obj_str = str(profil["objectif"]).replace(".", ",")
@@ -568,6 +575,8 @@ if st.session_state.onglet_mobile == "Accueil":
 
     afficher_graphique_bourse(donnees, moy_affichee, float(profil["objectif"]))
 
+    afficher_banniere_pub_non_ciblee(is_plus, emplacement="accueil")
+
     if not is_plus:
         afficher_bandeau_conversion_doux()
 
@@ -611,6 +620,7 @@ elif st.session_state.onglet_mobile == "Planning":
     st.markdown("### 📅 Coach IA, Orientation & Simulation")
     afficher_simulateur_et_stats_avances(donnees, profil)
 
+    st.markdown("---")
     st.markdown("#### 🎓 Cap & Orientation")
     _, statut_ori, detail_ori = analyser_adequation_etablissement(
         profil["lycee_vise"], moy_gen, donnees, calculer_moyenne_matiere
@@ -715,3 +725,4 @@ elif st.session_state.onglet_mobile == "Profil":
                 st.session_state.pop(k_reset, None)
             sauvegarder_profil(None)
             st.rerun()
+
