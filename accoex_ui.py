@@ -19,6 +19,7 @@ from stripe_billing import (
     afficher_boutique_acconote_plus,
     afficher_bandeau_conversion_doux,
 )
+from publicite_sponsor import afficher_banniere_pub_non_ciblee, afficher_recharge_vies_sponsorisee
 
 THEMES_ACCOEX = {
     "Indigo Royal (Figma)": {"bg": "linear-gradient(-45deg, #1E1B4B, #311068, #4C1D95, #1E3A8A)"},
@@ -278,6 +279,11 @@ def afficher_module_accoex(profil: dict, moy_affichee: float = 15.85, is_plus_ov
         '</div></div>'
     )
     st.markdown(mentor_html, unsafe_allow_html=True)
+
+    if st.session_state["show_pub_modal"] and not is_plus:
+        afficher_recharge_vies_sponsorisee(is_plus)
+    else:
+        afficher_banniere_pub_non_ciblee(is_plus, emplacement="accoex")
     exercices_chap = get_exercices(
         st.session_state["accoex_niveau"],
         st.session_state["accoex_matiere"],
@@ -309,7 +315,6 @@ def afficher_module_accoex(profil: dict, moy_affichee: float = 15.85, is_plus_ov
             st.session_state["accoex_ecran"] = "exercice"
             st.rerun()
 
-        # Prévisualisation des 6 étapes (permet de voir les défis 3 à 6 👑 même en gratuit)
         with st.expander("🗺️ Explorer et prévisualiser les 6 étapes du chapitre", expanded=not is_plus):
             noms_etapes = [
                 "1 • Bases (Gratuit)",
@@ -447,11 +452,12 @@ def afficher_module_accoex(profil: dict, moy_affichee: float = 15.85, is_plus_ov
 
     xp_act = int(st.session_state["accoex_xp"])
     pct_xp = min(100, int((xp_act % 200) / 2))
+    xp_bar_style = f"width:{pct_xp}%;"
     st.markdown(
         f'<div class="xp-glass-footer">'
         f'<div style="display:flex;justify-content:space-between;font-size:0.8rem;font-weight:800;">'
         f'<span>⚡ Progression AccoEx</span><span>{xp_act} XP</span></div>'
-        f'<div class="xp-bar-outer"><div class="xp-bar-inner" style="width:{pct_xp}%;"></div></div>'
+        f'<div class="xp-bar-outer"><div class="xp-bar-inner" style="{xp_bar_style}"></div></div>'
         f'</div>',
         unsafe_allow_html=True,
     )
