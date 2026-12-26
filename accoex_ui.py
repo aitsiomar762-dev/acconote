@@ -22,7 +22,6 @@ THEMES_ACCOEX = {
 }
 
 def _afficher_portail_transition_plein_ecran(duree=1.1):
-    """Transition néon minimaliste fidèle à la vidéo (chapeau 🎓 -> fusée 🚀 avec barre fine)."""
     placeholder = st.empty()
     portail_html = (
         '<div style="background:radial-gradient(circle at 50% 45%,#1E293B 0%,#0F172A 100%);'
@@ -180,8 +179,8 @@ def afficher_module_accoex(profil: dict, moy_affichee: float = 15.85, is_plus_ov
         '.exo-sheet-head { background: linear-gradient(90deg, #311068, #5B21B6); color: #ffffff; padding: 10px 16px; font-size: 0.85rem; font-weight: 700; display: flex; justify-content: space-between; align-items: center; }'
         '.exo-sheet-body { padding: 16px 18px; }'
         '.rappel-box { background: #F5F3FF; border-left: 4px solid #7C3AED; border-radius: 12px; padding: 10px 12px; font-size: 0.84rem; color: #2E1065; }'
-        'div.stButton > button { background: linear-gradient(180deg, #312E81, #1E1B4B) !important; color: #FFFFFF !important; border: 1.5px solid #818CF8 !important; border-radius: 15px !important; font-weight: 800 !important; }'
-        'div.stButton > button[kind="primary"] { background: linear-gradient(180deg, #38BDF8, #0284C7) !important; color: #FFFFFF !important; border: 1.5px solid #BAE6FD !important; }'
+        'div.stButton > button { background: linear-gradient(180deg, #312E81, #1E1B4B) !important; color: #FFFFFF !important; border: 1.5px solid #818CF8 !important; border-radius: 15px !important; font-weight: 800 !important; box-shadow: 0 4px 0 #0F172A !important; }'
+        'div.stButton > button[kind="primary"] { background: linear-gradient(180deg, #38BDF8, #0284C7) !important; color: #FFFFFF !important; border: 1.5px solid #BAE6FD !important; box-shadow: 0 5px 0 #0369A1 !important; }'
         'label[data-testid="stWidgetLabel"] p { color: #E9D5FF !important; font-weight: 700 !important; font-size: 0.76rem !important; }'
         '</style>'
         f'<div class="floating-sky">{float_items_html}</div>'
@@ -244,6 +243,19 @@ def afficher_module_accoex(profil: dict, moy_affichee: float = 15.85, is_plus_ov
         st.rerun()
 
     mentor_cfg = MENTORS[st.session_state["accoex_matiere"]]
+    mentor_html = (
+        '<div style="background:linear-gradient(135deg,rgba(15,23,42,0.88),rgba(30,27,75,0.9));'
+        'border:1.5px solid rgba(255,255,255,0.24);border-radius:20px;padding:12px 15px;margin:8px 0 12px 0;'
+        'display:flex;align-items:center;gap:12px;box-shadow:0 8px 22px rgba(0,0,0,0.3);">'
+        f'<div style="width:54px;height:54px;border-radius:50%;background:radial-gradient(circle at 35% 30%,{mentor_cfg["couleur"]},#0F172A 80%);'
+        f'border:2px solid #FFFFFF;display:flex;align-items:center;justify-content:center;font-size:1.7rem;flex-shrink:0;">{mentor_cfg["vie_icone"]}</div>'
+        '<div style="flex:1;">'
+        f'<div style="font-weight:800;font-size:0.95rem;color:#FDE047;">{html.escape(mentor_cfg["nom"], quote=False)}</div>'
+        f'<div style="font-style:italic;font-size:0.8rem;color:#F8FAFC;margin:2px 0;">« {html.escape(mentor_cfg["citation"], quote=False)} »</div>'
+        f'<div style="font-size:0.74rem;color:#CBD5E1;">💡 {html.escape(mentor_cfg["conseil"], quote=False)}</div>'
+        '</div></div>'
+    )
+    st.markdown(mentor_html, unsafe_allow_html=True)
 
     if st.session_state["show_pub_modal"] and not is_plus:
         afficher_recharge_vies_sponsorisee(is_plus)

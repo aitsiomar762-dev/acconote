@@ -67,7 +67,6 @@ MAP_MATIERES_ACCOEX = {
 }
 
 def est_en_vacances_scolaires(date_ref=None) -> tuple[bool, str]:
-    """Détecte les vacances scolaires (Zone B / calendrier national) et les week-ends."""
     d = (date_ref or datetime.now()).date()
     periodes_vacances = [
         (datetime(2025, 10, 18).date(), datetime(2025, 11, 3).date(), "Vacances de la Toussaint 🍂"),
@@ -288,18 +287,22 @@ AMBIANCES_ACCONOTE = {
     "🏆 Excellence & Ambition": {
         "bg": "linear-gradient(-45deg, #EEF2FF, #F8FAFC, #FEF3C7, #E0E7FF)",
         "symboles": ["🎓", "🏆", "⭐", "🎯", "📈", "✨"],
+        "devise": "Avance à ton rythme, chaque étape compte ✨",
     },
     "🌿 Sérénité & Concentration": {
         "bg": "linear-gradient(-45deg, #ECFDF5, #F8FAFC, #E0F2FE, #D1FAE5)",
         "symboles": ["🧠", "📖", "🌿", "💡", "✍️", "✨"],
+        "devise": "Calme, méthode et confiance en soi 🌿",
     },
     "🔥 Persévérance & Énergie 👑": {
         "bg": "linear-gradient(-45deg, #FFF7ED, #FED7AA, #FEF08A, #FCE7F3)",
         "symboles": ["🚀", "⚡", "🔥", "💪", "🏅", "✨"],
+        "devise": "La régularité transforme l'effort en réussite 🚀",
     },
     "🌌 Horizon & Découverte 👑": {
         "bg": "linear-gradient(-45deg, #DBEAFE, #C7D2FE, #E0E7FF, #BAE6FD)",
         "symboles": ["🔭", "🌍", "🧭", "🪐", "💫", "🎓"],
+        "devise": "Explore tes talents et construis ton avenir 🔭",
     },
 }
 
@@ -397,10 +400,12 @@ if st.session_state.get("afficher_tutoriel") and st.session_state.onglet_mobile 
 
 if st.session_state.onglet_mobile == "Accueil":
     st.markdown(
-        f'<div style="display:flex;justify-content:space-between;align-items:center;padding:6px 4px 10px 4px;">'
+        f'<div style="padding:4px 4px 10px 4px;">'
+        f'<div style="display:flex;justify-content:space-between;align-items:center;">'
         f'<div style="font-weight:900;font-size:20px;color:#1E1B4B;display:flex;align-items:center;gap:7px;"><span>🎓</span><span>Acconote</span></div>'
         f'<div style="background:linear-gradient(135deg,#6366F1,#4F46E5);color:#FFFFFF;border-radius:999px;padding:5px 13px;font-size:12px;font-weight:800;">'
-        f'{html.escape(profil["prenom"])} • {html.escape(profil["classe"])}</div>'
+        f'{html.escape(profil["prenom"])} • {html.escape(profil["classe"])}</div></div>'
+        f'<div style="font-size:11.5px;color:#5B21B6;font-weight:700;margin-top:4px;padding-left:2px;">{html.escape(amb_cfg["devise"])}</div>'
         f'</div>',
         unsafe_allow_html=True,
     )
@@ -425,6 +430,7 @@ if st.session_state.onglet_mobile == "Accueil":
         cours_jour = st.session_state["emploi_du_temps"].get(jour_actuel, [])
         prochain_mat = cours_jour[0]["matiere"] if cours_jour else "📐 Mathématiques"
         prochain_h = f"{cours_jour[0]['heure']} • Salle {cours_jour[0].get('salle', '204')}" if cours_jour else "10h00 – 11h00 • Salle 204"
+        badge_jour_style = "background:linear-gradient(135deg,#6366F1,#4F46E5);color:#FFFFFF;font-size:11px;font-weight:800;padding:5px 10px;border-radius:999px;"
 
         st.markdown(
             f'<div class="acconote-card" style="display:flex;align-items:center;justify-content:space-between;">'
@@ -433,7 +439,7 @@ if st.session_state.onglet_mobile == "Accueil":
             f'<div><div style="font-size:11px;color:#64748B;font-weight:700;">Prochain cours</div>'
             f'<div style="font-size:15px;font-weight:900;color:#1E1B4B;">{html.escape(prochain_mat)}</div>'
             f'<div style="font-size:11px;color:#94A3B8;">{html.escape(prochain_h)}</div></div></div>'
-            f'<span style="background:linear-gradient(135deg,#6366F1,#4F46E5);color:#FFFFFF;font-size:11px;font-weight:800;padding:5px 10px;border-radius:999px;">{jour_actuel}</span></div>',
+            f'<span style="{badge_jour_style}">{jour_actuel}</span></div>',
             unsafe_allow_html=True,
         )
 
