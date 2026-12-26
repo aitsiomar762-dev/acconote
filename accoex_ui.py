@@ -1,7 +1,6 @@
 import time
 import html
 import streamlit as st
-import streamlit.components.v1 as components
 
 from exercices_db import (
     THEMES,
@@ -14,11 +13,7 @@ from exercices_db import (
     get_svg_figure,
 )
 from acconote_bridge import formater_note_fr, synchroniser_progres_accoex
-from stripe_billing import (
-    est_utilisateur_premium,
-    afficher_boutique_acconote_plus,
-    afficher_bandeau_conversion_doux,
-)
+from stripe_billing import est_utilisateur_premium
 from publicite_sponsor import afficher_banniere_pub_non_ciblee, afficher_recharge_vies_sponsorisee
 
 THEMES_ACCOEX = {
@@ -27,23 +22,26 @@ THEMES_ACCOEX = {
 }
 
 def _afficher_portail_transition_plein_ecran(duree=1.1):
+    """Transition néon minimaliste fidèle à la vidéo (chapeau 🎓 -> fusée 🚀 avec barre fine)."""
     placeholder = st.empty()
     portail_html = (
-        '<div style="background:linear-gradient(145deg,#1E1B4B 0%,#3B1D8C 55%,#1D4ED8 100%);'
-        'border:2px solid #38BDF8;border-radius:26px;padding:34px 20px;margin:18px auto;max-width:460px;'
-        'text-align:center;color:#FFFFFF;box-shadow:0 18px 40px rgba(15,23,42,0.55);font-family:sans-serif;">'
-        '<div style="display:inline-flex;align-items:center;gap:10px;background:rgba(255,255,255,0.12);'
-        'border:1px solid rgba(255,255,255,0.28);border-radius:999px;padding:6px 16px;font-size:13px;font-weight:800;margin-bottom:18px;">'
-        '<span>🎓 Acconote</span><span style="color:#38BDF8;">➔</span><span>🚀 AccoEx</span></div>'
-        '<div style="font-size:48px;margin:6px 0 12px 0;animation:accoPulseIcon 1s ease-in-out infinite;">🚀</div>'
-        '<div style="font-size:20px;font-weight:900;margin-bottom:6px;">Ouverture de ton parcours 3D...</div>'
-        '<div style="font-size:12.5px;color:#BAE6FD;margin-bottom:18px;">Synchronisation de ta classe, de ta moyenne et de tes défis</div>'
-        '<div style="height:10px;background:rgba(15,23,42,0.65);border-radius:999px;overflow:hidden;border:1px solid rgba(167,139,250,0.4);">'
-        '<div style="height:100%;width:100%;background:linear-gradient(90deg,#38BDF8,#A855F7,#FBBF24);border-radius:999px;animation:accoLoadSmooth 1.05s ease-out forwards;"></div>'
+        '<div style="background:radial-gradient(circle at 50% 45%,#1E293B 0%,#0F172A 100%);'
+        'border:1.5px solid rgba(255,255,255,0.2);border-radius:26px;padding:44px 24px;margin:16px auto;'
+        'max-width:460px;text-align:center;color:#FFFFFF;box-shadow:0 20px 45px rgba(2,6,23,0.7);font-family:sans-serif;">'
+        '<div style="position:relative;height:90px;display:flex;align-items:center;justify-content:center;margin-bottom:18px;">'
+        '<div class="neon-cap" style="position:absolute;font-size:56px;filter:drop-shadow(0 0 16px rgba(255,255,255,0.85));">🎓</div>'
+        '<div class="neon-rocket" style="position:absolute;font-size:56px;filter:drop-shadow(0 0 18px rgba(251,191,36,0.9));">🚀</div>'
+        '</div>'
+        '<div style="height:8px;max-width:260px;margin:0 auto;background:rgba(255,255,255,0.12);'
+        'border:1.5px solid rgba(255,255,255,0.65);border-radius:999px;padding:1px;overflow:hidden;">'
+        '<div style="height:100%;background:linear-gradient(90deg,#FFFFFF,#FDE047);border-radius:999px;animation:neonBarFill 1.05s ease-out forwards;"></div>'
         '</div>'
         '<style>'
-        '@keyframes accoPulseIcon{0%,100%{transform:scale(1);}50%{transform:scale(1.12);}}'
-        '@keyframes accoLoadSmooth{0%{width:12%;}100%{width:100%;}}'
+        '@keyframes neonBarFill{0%{width:10%;}100%{width:100%;}}'
+        '@keyframes capFade{0%,35%{opacity:1;transform:scale(1);}55%,100%{opacity:0;transform:scale(0.8);}}'
+        '@keyframes rocketIn{0%,40%{opacity:0;transform:translateY(10px) scale(0.85);}65%,100%{opacity:1;transform:translateY(0) scale(1.05);}}'
+        '.neon-cap{animation:capFade 1.05s ease-in-out forwards;}'
+        '.neon-rocket{animation:rocketIn 1.05s ease-out forwards;}'
         '</style></div>'
     )
     placeholder.markdown(portail_html, unsafe_allow_html=True)
@@ -117,7 +115,7 @@ def _generer_scene_parcours_svg(noeud_actif: int, noeuds_valides: list, is_plus:
             )
 
     svg_scene = (
-        f'<svg viewBox="0 0 410 495" width="100%" style="max-height:450px; display:block; margin:auto;">'
+        f'<svg viewBox="0 0 410 495" width="100%" style="max-height:430px; display:block; margin:auto;">'
         f'<defs>'
         f'<filter id="goldGlow" x="-20%" y="-20%" width="140%" height="140%"><feGaussianBlur stdDeviation="4" result="blur"/><feMerge><feMergeNode in="blur"/><feMergeNode in="SourceGraphic"/></feMerge></filter>'
         f'<marker id="goldArrowHead" viewBox="0 0 12 12" refX="6" refY="6" markerWidth="7" markerHeight="7" orient="auto-start-reverse">'
@@ -153,12 +151,11 @@ def afficher_module_accoex(profil: dict, moy_affichee: float = 15.85, is_plus_ov
     mentor_cfg = MENTORS.get(st.session_state["accoex_matiere"], list(MENTORS.values())[0])
     note_visee_str = formater_note_fr(float(profil.get("objectif", 17.5)))
 
-    symboles_matiere = mentor_cfg.get("formules", ["π", "√", "Δ"]) + [mentor_cfg["vie_icone"], "✨", "🎓"]
+    symboles_matiere = mentor_cfg.get("formules", ["π", "√", "Δ"]) + ["✨", "🎓"]
     positions_float = [
-        ("6%", "12s", "0s", "1.4rem"), ("16%", "17s", "2s", "1.8rem"),
-        ("28%", "14s", "4s", "1.2rem"), ("41%", "19s", "1s", "1.6rem"),
-        ("54%", "13s", "3s", "1.3rem"), ("66%", "18s", "5s", "1.7rem"),
-        ("77%", "15s", "1.5s", "1.4rem"), ("86%", "20s", "3.5s", "1.9rem"),
+        ("8%", "13s", "0s", "1.3rem"), ("24%", "17s", "2s", "1.6rem"),
+        ("45%", "15s", "4s", "1.2rem"), ("68%", "19s", "1s", "1.5rem"),
+        ("85%", "16s", "3s", "1.4rem"),
     ]
     float_items_html = "".join(
         f'<div class="voltige-sym" style="left:{lp}; animation-duration:{ds}; animation-delay:{dl}; font-size:{fs};">'
@@ -170,29 +167,21 @@ def afficher_module_accoex(profil: dict, moy_affichee: float = 15.85, is_plus_ov
         '<style>'
         f'html, body, [data-testid="stAppViewContainer"] {{ background: {theme_cfg["bg"]} !important; background-size: 350% 350% !important; animation: gradientWave 14s ease infinite; color: #ffffff; }}'
         '[data-testid="stHeader"] { background: transparent !important; }'
-        '.block-container { max-width: 505px !important; padding-top: 0.85rem !important; padding-bottom: 4rem !important; position: relative; z-index: 2; }'
+        '.block-container { max-width: 505px !important; padding-top: 0.75rem !important; padding-bottom: 6.2rem !important; position: relative; z-index: 2; }'
         '@keyframes gradientWave { 0% { background-position: 0% 50%; } 50% { background-position: 100% 50%; } 100% { background-position: 0% 50%; } }'
         '.floating-sky { position: fixed; inset: 0; pointer-events: none !important; z-index: -1 !important; overflow: hidden; }'
-        f'.voltige-sym {{ position: absolute; font-weight: 700; color: rgba(255, 255, 255, 0.24); text-shadow: 0 0 12px {mentor_cfg["couleur"]}; animation: voltigeFloat linear infinite; user-select: none; }}'
-        '@keyframes voltigeFloat { 0% { transform: translateY(106vh) translateX(0px) rotate(-12deg) scale(0.8); opacity: 0; } 15% { opacity: 0.85; } 50% { transform: translateY(50vh) translateX(18px) rotate(14deg) scale(1.08); } 85% { opacity: 0.8; } 100% { transform: translateY(-14vh) translateX(-14px) rotate(-10deg) scale(0.9); opacity: 0; } }'
-        '.glass-hud { background: rgba(15, 23, 42, 0.68); backdrop-filter: blur(16px); border: 1px solid rgba(255, 255, 255, 0.22); border-radius: 20px; padding: 10px 14px; margin-bottom: 10px; display: flex; align-items: center; justify-content: space-between; gap: 8px; box-shadow: 0 10px 28px rgba(0, 0, 0, 0.32); }'
-        '.hud-rulers { background: rgba(30, 41, 59, 0.85); border: 1px solid rgba(56, 189, 248, 0.45); border-radius: 999px; padding: 4px 10px; font-size: 0.88rem; letter-spacing: 1px; }'
-        '.hud-gold-pill { background: linear-gradient(135deg, #FBBF24, #D97706); color: #1E1B4B; border: 1.5px solid #FEF3C7; border-radius: 999px; padding: 4px 11px; font-weight: 800; font-size: 0.75rem; }'
-        '.mentor-aura-banner { position: relative; overflow: hidden; background: linear-gradient(135deg, rgba(15, 23, 42, 0.86), rgba(30, 27, 75, 0.88)); backdrop-filter: blur(14px); border: 1.5px solid rgba(255, 255, 255, 0.25); border-radius: 22px; padding: 13px 16px; margin: 8px 0 12px 0; display: flex; align-items: center; gap: 14px; box-shadow: 0 10px 28px rgba(0, 0, 0, 0.35); }'
-        f'.mentor-aura-ring {{ position: relative; width: 66px; height: 66px; border-radius: 50%; background: radial-gradient(circle at 35% 30%, {mentor_cfg["couleur"]}, #0F172A 78%); border: 2.5px solid #FFFFFF; display: flex; align-items: center; justify-content: center; font-size: 2.05rem; flex-shrink: 0; animation: auraPulse 2.6s ease-in-out infinite; }}'
-        f'.mentor-aura-ring::before {{ content: ""; position: absolute; inset: -8px; border-radius: 50%; border: 2px dashed {mentor_cfg["couleur"]}; opacity: 0.75; animation: spinAura 9s linear infinite; }}'
-        f'@keyframes auraPulse {{ 0%, 100% {{ transform: scale(1); box-shadow: 0 0 16px {mentor_cfg["couleur"]}, 0 0 30px {mentor_cfg["couleur"]}; }} 50% {{ transform: scale(1.06); box-shadow: 0 0 24px #FFFFFF, 0 0 44px {mentor_cfg["couleur"]}; }} }}'
-        '@keyframes spinAura { 0% { transform: rotate(0deg); } 100% { transform: rotate(360deg); } }'
+        f'.voltige-sym {{ position: absolute; font-weight: 700; color: rgba(255, 255, 255, 0.22); text-shadow: 0 0 10px {mentor_cfg["couleur"]}; animation: voltigeFloat linear infinite; user-select: none; }}'
+        '@keyframes voltigeFloat { 0% { transform: translateY(106vh) rotate(-10deg); opacity: 0; } 20% { opacity: 0.75; } 80% { opacity: 0.7; } 100% { transform: translateY(-14vh) rotate(10deg); opacity: 0; } }'
+        '.glass-hud { background: rgba(15, 23, 42, 0.68); backdrop-filter: blur(16px); border: 1px solid rgba(255, 255, 255, 0.22); border-radius: 20px; padding: 10px 14px; margin-bottom: 10px; display: flex; align-items: center; justify-content: space-between; gap: 8px; }'
+        '.hud-rulers { background: rgba(30, 41, 59, 0.85); border: 1px solid rgba(56, 189, 248, 0.45); border-radius: 999px; padding: 4px 10px; font-size: 0.85rem; }'
+        '.hud-gold-pill { background: linear-gradient(135deg, #FBBF24, #D97706); color: #1E1B4B; border-radius: 999px; padding: 4px 11px; font-weight: 800; font-size: 0.75rem; }'
         '.chapter-pill-card { background: rgba(30, 27, 75, 0.72); backdrop-filter: blur(12px); border: 1px solid rgba(196, 181, 253, 0.3); border-radius: 18px; padding: 11px 15px; margin: 4px 0 8px 0; display: flex; align-items: center; justify-content: space-between; }'
         '.exo-sheet { background: #ffffff; color: #0f172a; border-radius: 22px; overflow: hidden; box-shadow: 0 16px 36px rgba(0, 0, 0, 0.38); margin-bottom: 14px; }'
         '.exo-sheet-head { background: linear-gradient(90deg, #311068, #5B21B6); color: #ffffff; padding: 10px 16px; font-size: 0.85rem; font-weight: 700; display: flex; justify-content: space-between; align-items: center; }'
         '.exo-sheet-body { padding: 16px 18px; }'
         '.rappel-box { background: #F5F3FF; border-left: 4px solid #7C3AED; border-radius: 12px; padding: 10px 12px; font-size: 0.84rem; color: #2E1065; }'
-        'div.stButton > button { background: linear-gradient(180deg, #312E81, #1E1B4B) !important; color: #FFFFFF !important; border: 1.5px solid #818CF8 !important; border-radius: 15px !important; font-weight: 800 !important; box-shadow: 0 4px 0 #0F172A !important; }'
-        'div.stButton > button[kind="primary"] { background: linear-gradient(180deg, #38BDF8, #0284C7) !important; color: #FFFFFF !important; border: 1.5px solid #BAE6FD !important; box-shadow: 0 5px 0 #0369A1 !important; }'
-        '.xp-glass-footer { background: rgba(15, 23, 42, 0.76); backdrop-filter: blur(14px); border: 1px solid rgba(255, 255, 255, 0.22); border-radius: 18px; padding: 11px 14px; margin-top: 12px; }'
-        '.xp-bar-outer { background: rgba(255, 255, 255, 0.14); border-radius: 999px; height: 11px; margin-top: 6px; overflow: hidden; }'
-        '.xp-bar-inner { height: 100%; border-radius: 999px; background: linear-gradient(90deg, #38BDF8, #A855F7, #FBBF24); }'
+        'div.stButton > button { background: linear-gradient(180deg, #312E81, #1E1B4B) !important; color: #FFFFFF !important; border: 1.5px solid #818CF8 !important; border-radius: 15px !important; font-weight: 800 !important; }'
+        'div.stButton > button[kind="primary"] { background: linear-gradient(180deg, #38BDF8, #0284C7) !important; color: #FFFFFF !important; border: 1.5px solid #BAE6FD !important; }'
         'label[data-testid="stWidgetLabel"] p { color: #E9D5FF !important; font-weight: 700 !important; font-size: 0.76rem !important; }'
         '</style>'
         f'<div class="floating-sky">{float_items_html}</div>'
@@ -200,33 +189,22 @@ def afficher_module_accoex(profil: dict, moy_affichee: float = 15.85, is_plus_ov
     st.markdown(css_accoex, unsafe_allow_html=True)
 
     vies_str = "∞ 👑" if is_plus else (
-        f"{mentor_cfg['vie_icone'] * st.session_state['accoex_vies']}"
+        f"{'💙' * st.session_state['accoex_vies']}"
         f"{'🖤' * (st.session_state['accoex_vies_max'] - st.session_state['accoex_vies'])}"
     )
 
     hud_html = (
         '<div class="glass-hud">'
-        '<div style="display:flex; align-items:center; gap:8px; font-weight:800; font-size:1.1rem;">'
-        '<span style="background:#ffffff; color:#1E1B4B; border-radius:9px; padding:2px 6px; font-size:0.95rem;">🎓</span>'
-        '<span>AccoEx</span></div>'
+        '<div style="display:flex; align-items:center; gap:8px; font-weight:800; font-size:1.05rem;">'
+        '<span>🚀 AccoEx</span></div>'
         f'<div class="hud-rulers">{vies_str}</div>'
-        f'<div class="hud-gold-pill">Objectif : {note_visee_str}</div>'
+        f'<div class="hud-gold-pill">🎯 {note_visee_str}</div>'
         '</div>'
     )
     st.markdown(hud_html, unsafe_allow_html=True)
 
-    themes_dispo = list(THEMES_ACCOEX.keys()) if is_plus else list(THEMES_ACCOEX.keys())[:2]
-    if st.session_state["accoex_theme"] not in themes_dispo:
-        st.session_state["accoex_theme"] = themes_dispo[0]
-
-    c_s1, c_s2, c_s3 = st.columns([1, 1, 1.4])
+    c_s1, c_s2 = st.columns([1, 1.5])
     with c_s1:
-        th = st.selectbox("🎨 Thème", themes_dispo, index=themes_dispo.index(st.session_state["accoex_theme"]))
-        if th != st.session_state["accoex_theme"]:
-            st.session_state["accoex_theme"] = th
-            st.rerun()
-
-    with c_s2:
         niv = st.selectbox("🏫 Classe", NIVEAUX, index=NIVEAUX.index(st.session_state["accoex_niveau"]))
         if niv != st.session_state["accoex_niveau"]:
             st.session_state["accoex_niveau"] = niv
@@ -241,7 +219,7 @@ def afficher_module_accoex(profil: dict, moy_affichee: float = 15.85, is_plus_ov
     if st.session_state["accoex_matiere"] not in matieres_dispo:
         st.session_state["accoex_matiere"] = matieres_dispo[0]
 
-    with c_s3:
+    with c_s2:
         mat = st.selectbox("📚 Matière", matieres_dispo, index=matieres_dispo.index(st.session_state["accoex_matiere"]))
         if mat != st.session_state["accoex_matiere"]:
             st.session_state["accoex_matiere"] = mat
@@ -266,24 +244,9 @@ def afficher_module_accoex(profil: dict, moy_affichee: float = 15.85, is_plus_ov
         st.rerun()
 
     mentor_cfg = MENTORS[st.session_state["accoex_matiere"]]
-    mentor_html = (
-        '<div class="mentor-aura-banner">'
-        f'<div class="mentor-aura-ring">{mentor_cfg["vie_icone"]}</div>'
-        '<div style="flex:1;">'
-        '<div style="display:flex; align-items:center; justify-content:space-between; gap:6px;">'
-        f'<span style="font-weight:800; font-size:0.98rem; color:#FDE047;">{html.escape(mentor_cfg["nom"], quote=False)}</span>'
-        '<span style="background:rgba(255,255,255,0.12); padding:2px 8px; border-radius:999px; font-size:0.68rem; color:#E0E7FF;">Mentor actif</span>'
-        '</div>'
-        f'<div style="font-style:italic; font-size:0.82rem; color:#F8FAFC; margin:3px 0;">{html.escape(mentor_cfg["citation"], quote=False)}</div>'
-        f'<div style="font-size:0.75rem; color:#CBD5E1; line-height:1.3;">💡 {html.escape(mentor_cfg["conseil"], quote=False)}</div>'
-        '</div></div>'
-    )
-    st.markdown(mentor_html, unsafe_allow_html=True)
 
     if st.session_state["show_pub_modal"] and not is_plus:
         afficher_recharge_vies_sponsorisee(is_plus)
-    else:
-        afficher_banniere_pub_non_ciblee(is_plus, emplacement="accoex")
     exercices_chap = get_exercices(
         st.session_state["accoex_niveau"],
         st.session_state["accoex_matiere"],
@@ -293,11 +256,11 @@ def afficher_module_accoex(profil: dict, moy_affichee: float = 15.85, is_plus_ov
     if st.session_state["accoex_ecran"] == "parcours":
         noeud_act = min(5 if is_plus else 1, max(0, st.session_state["accoex_noeud_actuel"]))
         nb_ok = len([n for n in st.session_state["accoex_noeuds_valides"] if is_plus or n < 2])
-        total_etapes_visibles = "6/6 ★" if is_plus else f"{nb_ok}/2 (Avant-goût)"
+        total_etapes_visibles = "6/6 ★" if is_plus else f"{nb_ok}/2"
 
         chap_card = (
             '<div class="chapter-pill-card"><div>'
-            f'<div style="font-size:0.72rem; color:#C4B5FD; font-weight:800; text-transform:uppercase;">{html.escape(st.session_state["accoex_niveau"], quote=False)} • Chapitre actif</div>'
+            f'<div style="font-size:0.72rem; color:#C4B5FD; font-weight:800;">{html.escape(st.session_state["accoex_niveau"], quote=False)} • Parcours 3D</div>'
             f'<div style="font-size:1.0rem; font-weight:800; color:#FFFFFF; margin-top:2px;">{html.escape(st.session_state["accoex_chapitre"], quote=False)}</div>'
             f'</div><div style="background:rgba(255,255,255,0.14); padding:5px 11px; border-radius:12px; font-weight:800; font-size:0.8rem;">{total_etapes_visibles}</div></div>'
         )
@@ -315,51 +278,25 @@ def afficher_module_accoex(profil: dict, moy_affichee: float = 15.85, is_plus_ov
             st.session_state["accoex_ecran"] = "exercice"
             st.rerun()
 
-        with st.expander("🗺️ Explorer et prévisualiser les 6 étapes du chapitre", expanded=not is_plus):
-            noms_etapes = [
-                "1 • Bases (Gratuit)",
-                "2 • Méthode (Gratuit)",
-                "3 • Application 👑",
-                "4 • Problème 👑",
-                "5 • Défi 👑",
-                "6 • Trophée 🏆 👑",
-            ]
-            for idx_p, nom_p in enumerate(noms_etapes):
-                ex_apercu = exercices_chap[idx_p % len(exercices_chap)]
-                q_apercu = ex_apercu.get("question", "")
-                if idx_p < 2 or is_plus:
-                    if st.button(f"▶ {nom_p} — {q_apercu[:42]}...", key=f"go_step_{idx_p}", use_container_width=True):
-                        st.session_state["accoex_noeud_actuel"] = idx_p
-                        st.session_state["accoex_index_ex"] = idx_p
-                        st.session_state["reponse_validee"] = False
-                        st.session_state["reponse_choisie"] = None
-                        st.session_state["afficher_indice"] = False
-                        st.session_state["accoex_ecran"] = "exercice"
-                        st.rerun()
-                else:
-                    st.markdown(
-                        f'<div style="background:rgba(49,16,104,0.65);border:1px solid #FBBF24;border-radius:12px;padding:8px 12px;margin-bottom:6px;font-size:12px;">'
-                        f'<b>{nom_p}</b><br><span style="color:#E0E7FF;">Aperçu : « {html.escape(q_apercu[:75])}... »</span>'
-                        f'</div>',
-                        unsafe_allow_html=True,
-                    )
-            if not is_plus:
-                if st.button("👑 Débloquer les étapes 3 à 6 + Trophée (7j gratuits)", type="primary", use_container_width=True):
-                    st.session_state["onglet_mobile"] = "Profil"
-                    st.rerun()
+        if not is_plus:
+            if st.button("🔒 Plus d'exercices (étapes 3 à 6) ? Découvrez Acconote+ 👑  ›", use_container_width=True):
+                st.session_state["onglet_mobile"] = "Plus"
+                st.rerun()
 
         fiche = get_fiche_chapitre(
             st.session_state["accoex_niveau"],
             st.session_state["accoex_matiere"],
             st.session_state["accoex_chapitre"],
         )
-        with st.expander("📘 Fiche de cours express & Compétences", expanded=False):
+        with st.expander("📘 Fiche de cours express", expanded=False):
             st.markdown(f"**🎯 Compétences :** {fiche['competences']}")
             if is_plus:
-                st.markdown(f"**📖 Méthode complète 👑 :** {fiche['lecon']}")
+                st.markdown(f"**📖 Méthode complète :** {fiche['lecon']}")
             else:
-                st.markdown(f"**📖 Aperçu méthode :** {fiche['lecon'][:95]}...")
-                st.caption("👑 Débloque la fiche méthode complète dans l'onglet Profil avec Acconote+.")
+                st.markdown(f"**📖 Aperçu :** {fiche['lecon'][:95]}...")
+                st.caption("Fiche méthode complète incluse dans Acconote+ 👑.")
+
+        afficher_banniere_pub_non_ciblee(is_plus, emplacement="accoex")
 
     else:
         max_ex_dispo = len(exercices_chap) if is_plus else min(2, len(exercices_chap))
@@ -390,33 +327,25 @@ def afficher_module_accoex(profil: dict, moy_affichee: float = 15.85, is_plus_ov
             f'<span>{mentor_cfg["vie_icone"]} {html.escape(st.session_state["accoex_chapitre"], quote=False)}</span>'
             f'<span style="background:rgba(255,255,255,0.18); padding:2px 10px; border-radius:999px; font-size:0.75rem;">{html.escape(exo.get("difficulte", "Progressif"), quote=False)}</span>'
             '</div><div class="exo-sheet-body">'
-            f'<div style="font-size:1.02rem; font-weight:800; color:#0f172a; line-height:1.45; margin-bottom:10px;">{question_txt}</div>'
+            f'<div style="font-size:1.05rem; font-weight:800; color:#0f172a; line-height:1.45; margin-bottom:10px;">{question_txt}</div>'
             f'{svg_block}<div class="rappel-box"><b>📌 Rappel :</b> {rappel_txt}</div>'
             '</div></div>'
         )
         st.markdown(exo_card_html, unsafe_allow_html=True)
 
-        if st.button("💡 Indice méthodologique 👑", use_container_width=True):
-            st.session_state["afficher_indice"] = not st.session_state["afficher_indice"]
-            st.rerun()
-
-        if st.session_state["afficher_indice"]:
-            if is_plus:
-                st.info(f"🔎 {exo.get('indice', 'Relis le rappel ci-dessus.')}")
-            else:
-                st.info("👑 Les indices méthodologiques pas-à-pas sont inclus dans **👑 Acconote+** (7 jours gratuits dans Profil).")
-
+        lettres = ["A", "B", "C", "D"]
         options = exo.get("options", [])
         for idx_opt, opt_txt in enumerate(options):
             est_sel = (st.session_state["reponse_choisie"] == idx_opt)
-            prefixe = "✅ " if est_sel else "🔹 "
+            lettre = lettres[idx_opt] if idx_opt < len(lettres) else "•"
+            prefixe = "✅ " if est_sel else f"{lettre}  •  "
             if st.button(f"{prefixe}{opt_txt}", key=f"opt_ex_{idx_ex}_{idx_opt}", type="primary" if est_sel else "secondary", use_container_width=True):
                 if not st.session_state["reponse_validee"]:
                     st.session_state["reponse_choisie"] = idx_opt
                     st.rerun()
 
         if not st.session_state["reponse_validee"]:
-            if st.button("✨ Valider ma réponse", type="primary", use_container_width=True):
+            if st.button("Valider  ›", type="primary", use_container_width=True):
                 if st.session_state["reponse_choisie"] is None:
                     st.warning("Choisis une réponse avant de valider.")
                 else:
@@ -436,11 +365,11 @@ def afficher_module_accoex(profil: dict, moy_affichee: float = 15.85, is_plus_ov
                 st.success(f"🎉 Bravo ! +25 XP — {exo.get('explication', 'Excellente réponse !')}")
             else:
                 if is_plus:
-                    st.error(f"❌ Pas tout à fait ! Bonne réponse : **{exo.get('reponse')}**. {exo.get('explication', '')}")
+                    st.error(f"❌ Bonne réponse : **{exo.get('reponse')}**. {exo.get('explication', '')}")
                 else:
-                    st.error(f"❌ Pas tout à fait ! Bonne réponse : **{exo.get('reponse')}**. (👑 Corrigé détaillé inclus dans Acconote+)")
+                    st.error(f"❌ Bonne réponse : **{exo.get('reponse')}**. (Explication détaillée dans Acconote+ 👑)")
 
-            if st.button("➡️ Étape suivante", type="primary", use_container_width=True):
+            if st.button("Étape suivante  ›", type="primary", use_container_width=True):
                 max_noeud = 5 if is_plus else 1
                 if noeud_act < max_noeud:
                     st.session_state["accoex_noeud_actuel"] = noeud_act + 1
@@ -449,16 +378,3 @@ def afficher_module_accoex(profil: dict, moy_affichee: float = 15.85, is_plus_ov
                 st.session_state["reponse_choisie"] = None
                 st.session_state["afficher_indice"] = False
                 st.rerun()
-
-    xp_act = int(st.session_state["accoex_xp"])
-    pct_xp = min(100, int((xp_act % 200) / 2))
-    xp_bar_style = f"width:{pct_xp}%;"
-    st.markdown(
-        f'<div class="xp-glass-footer">'
-        f'<div style="display:flex;justify-content:space-between;font-size:0.8rem;font-weight:800;">'
-        f'<span>⚡ Progression AccoEx</span><span>{xp_act} XP</span></div>'
-        f'<div class="xp-bar-outer"><div class="xp-bar-inner" style="{xp_bar_style}"></div></div>'
-        f'</div>',
-        unsafe_allow_html=True,
-    )
-

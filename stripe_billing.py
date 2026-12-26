@@ -2,29 +2,16 @@ import os
 import streamlit as st
 from auth_acconote import synchroniser_compte_cloud
 
-PRIX_MENSUEL_EUR = "3,99 €/mois"
-PRIX_ANNUEL_EUR = "34,99 €/an"
-
-AVANTAGES_ACCONOTE_PLUS = [
-    ("👑", "Parcours complet 6/6 & Trophées 🏆", "Débloque les étapes 3 à 6 (Application, Problème, Défi et Trophée) sur tous les chapitres de la 6ème à la Terminale."),
-    ("👑", "Vies illimitées (∞) & Zéro publicité", "Entraîne-toi sans limite de 5 vies et supprime 100 % des encarts publicitaires."),
-    ("👑", "Fiches méthodes complètes + indices + corrigés", "Accès intégral aux leçons détaillées, aux indices pas-à-pas et aux explications en cas d'erreur."),
-    ("👑", "Notes & compétences illimitées", "Ajoute autant de notes et de compétences que tu veux dans chaque matière (contre 3 en gratuit)."),
-    ("👑", "Emploi du temps complet de la semaine", "Visualise tous tes cours du lundi au vendredi (contre uniquement les cours du jour en gratuit)."),
-    ("👑", "Simulateur de moyenne avancé & objectifs", "Simule tes futures notes directement sur ton bulletin officiel et calcule la note exacte à viser."),
-    ("👑", "Toutes les ambiances visuelles & bannières", "Personnalise ton espace avec tous les thèmes exclusifs Acconote+."),
-]
-
+PRIX_MENSUEL_EUR = "3,99 € / mois"
+PRIX_ANNUEL_EUR = "34,99 € / an"
 
 def est_abonne_acconote_plus(profil: dict | None) -> bool:
     if not isinstance(profil, dict):
         return False
     return bool(profil.get("acconote_plus", False))
 
-
 def est_utilisateur_premium(profil: dict | None) -> bool:
     return est_abonne_acconote_plus(profil)
-
 
 def verifier_retour_paiement_stripe(profil: dict | None = None):
     params = st.query_params
@@ -46,7 +33,6 @@ def verifier_retour_paiement_stripe(profil: dict | None = None):
     elif statut == "cancel":
         st.query_params.clear()
         st.warning("Paiement annulé. Ton compte reste en version gratuite.")
-
 
 def _creer_session_checkout_stripe(formule: str, email_client: str, url_retour: str) -> tuple[bool, str]:
     cle_stripe = os.environ.get("STRIPE_SECRET_KEY", "").strip()
@@ -86,82 +72,101 @@ def _creer_session_checkout_stripe(formule: str, email_client: str, url_retour: 
     except Exception as exc:
         return False, f"Erreur Stripe : {exc}"
 
+def afficher_encart_upsell_compact(raison: str):
+    st.markdown(
+        f'<div style="background:linear-gradient(90deg,#FEF3C7,#FDE68A);border:1.5px solid #F59E0B;'
+        f'border-radius:16px;padding:10px 14px;margin:8px 0;display:flex;align-items:center;justify-content:space-between;color:#78350F;">'
+        f'<div style="font-size:12.5px;"><b>🔒 {raison}</b><br><span style="font-size:11.5px;">Passez à Acconote+ 👑</span></div>'
+        f'<span style="font-weight:900;font-size:16px;">›</span></div>',
+        unsafe_allow_html=True,
+    )
 
-def afficher_tableau_comparatif_gratuit_vs_plus():
+def afficher_bandeau_conversion_doux(message: str = "", cle_unique: str = ""):
+    txt = message or "Plus de notes, de compétences et d'exercices ?"
+    afficher_encart_upsell_compact(txt)
+
+def afficher_boutique_acconote_plus(profil: dict, mode_ecran_connexion: bool = False):
+    est_plus = est_abonne_acconote_plus(profil)
+    st.session_state.setdefault("offre_plus_choisie", "annuel")
+    st.session_state.setdefault("mode_previsu_plus", False)
+
+    # Bannière héro sombre étoilée fidèle à la maquette
     st.markdown(
         """
-        <div style="border-radius:18px;overflow:hidden;border:1px solid #C4B5FD;margin:10px 0 14px 0;background:#FFFFFF;">
-            <div style="display:grid;grid-template-columns:1.5fr 1fr 1fr;background:linear-gradient(135deg,#311068,#4C1D95);color:#FFFFFF;font-weight:800;font-size:12.5px;padding:10px 12px;">
-                <div>Fonctionnalité</div>
-                <div style="text-align:center;">Gratuit</div>
-                <div style="text-align:center;color:#FDE047;">👑 Acconote+</div>
+        <div style="background:radial-gradient(circle at 80% 30%,#3B82F6 0%,#1E1B4B 48%,#0F172A 100%);
+                    border-radius:24px;padding:20px 18px;color:#FFFFFF;margin-bottom:12px;
+                    box-shadow:0 12px 28px rgba(15,23,42,0.35);border:1px solid rgba(255,255,255,0.18);">
+            <div style="display:flex;justify-content:space-between;align-items:center;">
+                <div>
+                    <div style="font-size:28px;font-weight:900;letter-spacing:-0.5px;">
+                        Acconote<span style="color:#FBBF24;">+</span> 👑
+                    </div>
+                    <div style="font-size:13.5px;color:#E0E7FF;margin-top:4px;line-height:1.35;">
+                        Débloquez tout votre<br><b>potentiel scolaire !</b>
+                    </div>
+                </div>
+                <div style="font-size:48px;filter:drop-shadow(0 0 14px rgba(251,191,36,0.65));">🎓</div>
             </div>
-            <div style="display:grid;grid-template-columns:1.5fr 1fr 1fr;font-size:12px;padding:9px 12px;border-bottom:1px solid #EDE9FE;color:#1E293B;">
-                <div><b>Parcours AccoEx (6ème ➔ Term)</b></div>
-                <div style="text-align:center;">Étapes 1 & 2</div>
-                <div style="text-align:center;font-weight:800;color:#6D28D9;">👑 6/6 + Trophées 🏆</div>
-            </div>
-            <div style="display:grid;grid-template-columns:1.5fr 1fr 1fr;font-size:12px;padding:9px 12px;border-bottom:1px solid #EDE9FE;color:#1E293B;background:#FAF5FF;">
-                <div><b>Vies & Publicité</b></div>
-                <div style="text-align:center;">5 vies + Pub</div>
-                <div style="text-align:center;font-weight:800;color:#6D28D9;">👑 Vies ∞ • 0 Pub</div>
-            </div>
-            <div style="display:grid;grid-template-columns:1.5fr 1fr 1fr;font-size:12px;padding:9px 12px;border-bottom:1px solid #EDE9FE;color:#1E293B;">
-                <div><b>Fiches méthodes & corrigés</b></div>
-                <div style="text-align:center;">Rappel express</div>
-                <div style="text-align:center;font-weight:800;color:#6D28D9;">👑 Complets + Indices</div>
-            </div>
-            <div style="display:grid;grid-template-columns:1.5fr 1fr 1fr;font-size:12px;padding:9px 12px;border-bottom:1px solid #EDE9FE;color:#1E293B;background:#FAF5FF;">
-                <div><b>Notes & compétences</b></div>
-                <div style="text-align:center;">3 par matière</div>
-                <div style="text-align:center;font-weight:800;color:#6D28D9;">👑 Illimitées</div>
-            </div>
-            <div style="display:grid;grid-template-columns:1.5fr 1fr 1fr;font-size:12px;padding:9px 12px;border-bottom:1px solid #EDE9FE;color:#1E293B;">
-                <div><b>Emploi du temps</b></div>
-                <div style="text-align:center;">Jour même</div>
-                <div style="text-align:center;font-weight:800;color:#6D28D9;">👑 Semaine complète</div>
-            </div>
-            <div style="display:grid;grid-template-columns:1.5fr 1fr 1fr;font-size:12px;padding:9px 12px;color:#1E293B;background:#FAF5FF;">
-                <div><b>Simulateur de moyenne</b></div>
-                <div style="text-align:center;">Rapide isolé</div>
-                <div style="text-align:center;font-weight:800;color:#6D28D9;">👑 Bulletin & Objectif</div>
+            <div style="display:grid;grid-template-columns:repeat(3,1fr);gap:7px;margin-top:14px;">
+                <div style="background:rgba(255,255,255,0.12);border-radius:13px;padding:8px 6px;text-align:center;font-size:10.5px;">
+                    <div style="font-size:16px;">♾️</div><b>Vies illimitées</b><br><span style="opacity:0.8;">sur AccoEx</span>
+                </div>
+                <div style="background:rgba(255,255,255,0.12);border-radius:13px;padding:8px 6px;text-align:center;font-size:10.5px;">
+                    <div style="font-size:16px;">🚫</div><b>Sans</b><br><span style="opacity:0.8;">publicités</span>
+                </div>
+                <div style="background:rgba(255,255,255,0.12);border-radius:13px;padding:8px 6px;text-align:center;font-size:10.5px;">
+                    <div style="font-size:16px;">📈</div><b>Stats</b><br><span style="opacity:0.8;">avancées</span>
+                </div>
+                <div style="background:rgba(255,255,255,0.12);border-radius:13px;padding:8px 6px;text-align:center;font-size:10.5px;">
+                    <div style="font-size:16px;">🎯</div><b>Simulateur</b><br><span style="opacity:0.8;">& objectifs</span>
+                </div>
+                <div style="background:rgba(255,255,255,0.12);border-radius:13px;padding:8px 6px;text-align:center;font-size:10.5px;">
+                    <div style="font-size:16px;">📘</div><b>Fiches</b><br><span style="opacity:0.8;">complètes</span>
+                </div>
+                <div style="background:rgba(255,255,255,0.12);border-radius:13px;padding:8px 6px;text-align:center;font-size:10.5px;">
+                    <div style="font-size:16px;">💡</div><b>Explications</b><br><span style="opacity:0.8;">illimitées</span>
+                </div>
             </div>
         </div>
         """,
         unsafe_allow_html=True,
     )
 
-
-def afficher_encart_upsell_compact(raison: str):
-    st.info(f"👑 **Fonctionnalité Acconote+ :** {raison} — *7 jours d'essai gratuit puis {PRIX_MENSUEL_EUR} dans l'onglet Profil.*")
-
-
-def afficher_bandeau_conversion_doux(message: str = "", cle_unique: str = ""):
-    txt = message or "Débloque le parcours 6/6, les vies illimitées, zéro pub et les fiches méthodes complètes"
-    afficher_encart_upsell_compact(txt)
-
-
-def afficher_boutique_acconote_plus(profil: dict, mode_ecran_connexion: bool = False):
-    est_plus = est_abonne_acconote_plus(profil)
-
+    # Tableau comparatif Free vs Acconote+
     st.markdown(
-        '<div style="background:linear-gradient(135deg,#311068 0%,#6D28D9 60%,#2563EB 100%);'
-        'border:2px solid #FDE047;border-radius:22px;padding:18px;color:#FFFFFF;margin-bottom:12px;">'
-        '<div style="font-size:20px;font-weight:900;">👑 Espace Acconote+</div>'
-        '<div style="font-size:12.5px;color:#E0E7FF;margin-top:4px;">'
-        'Paiement 100 % sécurisé par Stripe • 7 jours d\'essai gratuit, résiliable à tout moment.'
-        '</div>'
-        '</div>',
+        """
+        <div style="font-weight:800;font-size:15px;color:#1E1B4B;margin:6px 0 8px 2px;">⚖️ Comparatif des offres</div>
+        <div style="border-radius:18px;overflow:hidden;border:1.5px solid #DDD6FE;background:#FFFFFF;margin-bottom:12px;">
+            <div style="display:grid;grid-template-columns:1.8fr 0.7fr 1.1fr;background:#F5F3FF;font-weight:800;font-size:12px;padding:9px 12px;color:#1E1B4B;border-bottom:1px solid #EDE9FE;">
+                <div>Fonctionnalités</div>
+                <div style="text-align:center;">Free</div>
+                <div style="text-align:center;background:linear-gradient(90deg,#6D28D9,#4F46E5);color:#FFFFFF;border-radius:10px;padding:2px 6px;">👑 Acconote+</div>
+            </div>
+            <div style="display:grid;grid-template-columns:1.8fr 0.7fr 1.1fr;font-size:12px;padding:8px 12px;border-bottom:1px solid #F1F5F9;">
+                <div>Vies illimitées AccoEx</div><div style="text-align:center;color:#EF4444;font-weight:900;">✖</div><div style="text-align:center;color:#10B981;font-weight:900;">✔</div>
+            </div>
+            <div style="display:grid;grid-template-columns:1.8fr 0.7fr 1.1fr;font-size:12px;padding:8px 12px;border-bottom:1px solid #F1F5F9;background:#FAF5FF;">
+                <div>Sans publicités</div><div style="text-align:center;color:#EF4444;font-weight:900;">✖</div><div style="text-align:center;color:#10B981;font-weight:900;">✔</div>
+            </div>
+            <div style="display:grid;grid-template-columns:1.8fr 0.7fr 1.1fr;font-size:12px;padding:8px 12px;border-bottom:1px solid #F1F5F9;">
+                <div>Stats avancées</div><div style="text-align:center;color:#EF4444;font-weight:900;">✖</div><div style="text-align:center;color:#10B981;font-weight:900;">✔</div>
+            </div>
+            <div style="display:grid;grid-template-columns:1.8fr 0.7fr 1.1fr;font-size:12px;padding:8px 12px;border-bottom:1px solid #F1F5F9;background:#FAF5FF;">
+                <div>Simulateur moyenne / objectif</div><div style="text-align:center;color:#EF4444;font-weight:900;">✖</div><div style="text-align:center;color:#10B981;font-weight:900;">✔</div>
+            </div>
+            <div style="display:grid;grid-template-columns:1.8fr 0.7fr 1.1fr;font-size:12px;padding:8px 12px;border-bottom:1px solid #F1F5F9;">
+                <div>Fiches de révision complètes</div><div style="text-align:center;color:#EF4444;font-weight:900;">✖</div><div style="text-align:center;color:#10B981;font-weight:900;">✔</div>
+            </div>
+            <div style="display:grid;grid-template-columns:1.8fr 0.7fr 1.1fr;font-size:12px;padding:8px 12px;background:#FAF5FF;">
+                <div>Explications & parcours 6/6</div><div style="text-align:center;color:#EF4444;font-weight:900;">✖</div><div style="text-align:center;color:#10B981;font-weight:900;">✔</div>
+            </div>
+        </div>
+        """,
         unsafe_allow_html=True,
     )
 
-    afficher_tableau_comparatif_gratuit_vs_plus()
-
-    for badge, titre, desc in AVANTAGES_ACCONOTE_PLUS:
-        st.markdown(f"- {badge} **{titre}** : {desc}")
-
     if est_plus:
-        st.success("👑 **Ton abonnement Acconote+ est ACTIF !** Toutes les fonctionnalités sont débloquées et les publicités sont supprimées.")
+        st.success("👑 **Ton abonnement Acconote+ est ACTIF !** Toutes les fonctionnalités sont débloquées et les publicités sont coupées.")
         if st.button("Repasser en mode Gratuit (test)", use_container_width=True):
             profil["acconote_plus"] = False
             st.session_state["acconote_plus"] = False
@@ -169,32 +174,69 @@ def afficher_boutique_acconote_plus(profil: dict, mode_ecran_connexion: bool = F
             st.rerun()
         return
 
-    st.caption("🔒 **Paiement sécurisé Stripe :** Si tu es mineur, demande l'accord et la carte bancaire d'un parent / responsable légal.")
-    c1, c2 = st.columns(2)
-    with c1:
-        if st.button(f"👑 Essai 7j puis {PRIX_MENSUEL_EUR}", type="primary", use_container_width=True):
-            ok, res = _creer_session_checkout_stripe("mensuel", profil.get("email", ""), "https://streamlit.app")
-            if ok:
-                st.link_button("💳 Payer en sécurité sur Stripe ➔", res, type="primary", use_container_width=True)
-            else:
-                st.info(res)
-                profil["acconote_plus"] = True
-                st.session_state["acconote_plus"] = True
-                st.session_state["afficher_ecran_bienvenue_plus"] = False
-                synchroniser_compte_cloud(profil.get("email", ""), profil)
-                st.rerun()
-    with c2:
-        if st.button(f"👑 Essai 7j puis {PRIX_ANNUEL_EUR}", use_container_width=True):
-            ok, res = _creer_session_checkout_stripe("annuel", profil.get("email", ""), "https://streamlit.app")
-            if ok:
-                st.link_button("💳 Payer en sécurité sur Stripe ➔", res, type="primary", use_container_width=True)
-            else:
-                st.info(res)
-                profil["acconote_plus"] = True
-                st.session_state["acconote_plus"] = True
-                st.session_state["afficher_ecran_bienvenue_plus"] = False
-                synchroniser_compte_cloud(profil.get("email", ""), profil)
-                st.rerun()
+    # Sélection de formule (Mensuel vs Annuel Meilleure offre)
+    col_p1, col_p2 = st.columns(2)
+    with col_p1:
+        st.markdown(
+            '<div style="background:#FFFFFF;border:1.5px solid #CBD5E1;border-radius:16px;padding:12px;text-align:center;">'
+            '<div style="font-size:18px;font-weight:900;color:#1E1B4B;">3,99 € <span style="font-size:12px;font-weight:600;">/ mois</span></div>'
+            '<div style="font-size:11px;color:#64748B;">Soit 47,88 € / an</div>'
+            '</div>',
+            unsafe_allow_html=True,
+        )
+        if st.button("Choisir Mensuel", key="btn_sel_mensuel", use_container_width=True):
+            st.session_state["offre_plus_choisie"] = "mensuel"
+            st.rerun()
+    with col_p2:
+        st.markdown(
+            '<div style="background:linear-gradient(180deg,#FEF3C7,#FDE68A);border:2px solid #F59E0B;border-radius:16px;padding:12px;text-align:center;">'
+            '<div style="background:#6D28D9;color:#FFFFFF;font-size:10px;font-weight:800;border-radius:999px;padding:2px 8px;display:inline-block;margin-bottom:4px;">Meilleure offre ✨</div>'
+            '<div style="font-size:18px;font-weight:900;color:#1E1B4B;">34,99 € <span style="font-size:12px;font-weight:600;">/ an</span></div>'
+            '<div style="font-size:11px;color:#059669;font-weight:800;">Économisez 38%</div>'
+            '</div>',
+            unsafe_allow_html=True,
+        )
+        if st.button("Choisir Annuel ✨", key="btn_sel_annuel", use_container_width=True):
+            st.session_state["offre_plus_choisie"] = "annuel"
+            st.rerun()
+
+    formule_sel = st.session_state.get("offre_plus_choisie", "annuel")
+    lib_tarif = PRIX_ANNUEL_EUR if formule_sel == "annuel" else PRIX_MENSUEL_EUR
+
+    if st.button(f"👑 Essai gratuit 7 jours ({lib_tarif})  ›", type="primary", use_container_width=True):
+        ok, res = _creer_session_checkout_stripe(formule_sel, profil.get("email", ""), "https://streamlit.app")
+        if ok:
+            st.link_button("💳 Finaliser en sécurité sur Stripe ➔", res, type="primary", use_container_width=True)
+        else:
+            st.info(res)
+            profil["acconote_plus"] = True
+            st.session_state["acconote_plus"] = True
+            st.session_state["afficher_ecran_bienvenue_plus"] = False
+            synchroniser_compte_cloud(profil.get("email", ""), profil)
+            st.rerun()
+
+    st.markdown(
+        '<div style="text-align:center;font-size:11px;color:#64748B;margin:6px 0 12px 0;">'
+        '🔒 Sans engagement • Annulation à tout moment (accord parental requis pour les mineurs)'
+        '</div>',
+        unsafe_allow_html=True,
+    )
+
+    # Carte Prévisualisation interactive (pilier principal)
+    st.markdown(
+        '<div style="background:linear-gradient(135deg,#EEF2FF,#E0E7FF);border:1.5px solid #A5B4FC;'
+        'border-radius:18px;padding:14px 16px;margin-top:6px;">'
+        '<div style="font-weight:800;font-size:14.5px;color:#1E1B4B;">▶ Découvrez Acconote+</div>'
+        '<div style="font-size:12px;color:#475569;margin-top:2px;">Une expérience encore plus complète pour réussir à tous les niveaux !</div>'
+        '</div>',
+        unsafe_allow_html=True,
+    )
+    if st.button("▶ Voir la prévisualisation interactive", key="btn_toggle_previsu_plus", use_container_width=True):
+        st.session_state["mode_previsu_plus"] = not st.session_state["mode_previsu_plus"]
+        st.rerun()
+
+    if st.session_state.get("mode_previsu_plus"):
+        st.info("👀 **Aperçu Acconote+ :** Parcours 6/6 + Trophée 🏆 • Vies ∞ • Simulateur de bulletin • Semaine complète EDT • 0 pub.")
 
     if mode_ecran_connexion:
         st.markdown("---")
